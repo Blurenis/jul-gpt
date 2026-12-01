@@ -221,3 +221,19 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- jul-gpt project ---
+# Lyrics are copyrighted: never commit the data
+data/raw/
+data/processed/
+*.csv
+*.zip
+# Model weights and checkpoints
+checkpoints/
+*.pt
+*.pth
+*.bin
+*.safetensors
+# Secrets
+.env
+kaggle.json

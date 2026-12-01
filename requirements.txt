@@ -1,0 +1,9 @@
+# Versions will be pinned (pip freeze) once the environment is stable.
+kaggle
+pandas
+numpy
+torch
+scikit-learn
+matplotlib
+tqdm
+gradio
