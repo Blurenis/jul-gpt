@@ -11,5 +11,5 @@ training:
   amp: false
   cpu_threads: 4
 phases:
-  artist: {steps: 4800}
+  artist: {steps: 4800, prefix_probability: 0.25, prefix_seed: 55321}
   pretrain: {steps: 4800}

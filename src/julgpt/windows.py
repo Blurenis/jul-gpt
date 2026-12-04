@@ -36,7 +36,10 @@ def fixed_probe(path: Path, limit: int, expected_sha: str) -> list:
 class SongIndex:
     """Keep offsets in RAM; decode only sampled rows with a bounded token cache."""
 
-    def __init__(self, path: Path, tokenizer, fraction: float, subset_seed: int, expected_sha: str):
+    def __init__(self, path: Path, tokenizer, fraction: float, subset_seed: int, expected_sha: str,
+                 *, prefix_probability: float = 0.0, prefix_seed: int = 55321):
+        self.prefix_probability = prefix_probability
+        self.prefix_rng = random.Random(prefix_seed) if prefix_probability else None
         self.file = path.open("rb")
         self.offsets = array("Q")
         self.cache = OrderedDict()
@@ -83,6 +86,9 @@ class SongIndex:
         song = self.song(rng.randrange(len(self.offsets)))
         # Sample a contiguous window. Short songs retain both boundaries.
         start = rng.randint(0, max(0, len(song) - context - 1))
+        # Separate RNG preserves the original song/start draws for the paired comparison.
+        if self.prefix_rng is not None and self.prefix_rng.random() < self.prefix_probability:
+            start = 0
         return song[start:start + context + 1]
 
 

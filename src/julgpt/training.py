@@ -33,6 +33,8 @@ class TrainConfig:
     patience: int = 0
     amp: bool = True
     cpu_threads: int = 4
+    prefix_probability: float = 0.0
+    prefix_seed: int = 55321
 
     def __post_init__(self):
         counts = (self.steps, self.batch_size, self.accumulate, self.eval_every,
@@ -41,6 +43,8 @@ class TrainConfig:
             raise ValueError("Check positive budgets, validation interval, warmup and patience.")
         if self.learning_rate <= 0 or self.clip <= 0 or self.weight_decay < 0:
             raise ValueError("Invalid optimizer configuration.")
+        if not 0 <= self.prefix_probability <= 1 or type(self.prefix_seed) is not int:
+            raise ValueError("Check prefix probability in [0, 1] and integer seed.")
         if self.schedule not in {"cosine", "constant"}:
             raise ValueError("Schedule must be cosine or constant.")
 
@@ -160,6 +164,7 @@ def train_update(model, optimizer, scaler, rng, index, config, device, dtype, st
     if scaler.is_enabled():
         sampler_state, cpu_state = rng.getstate(), torch.get_rng_state()
         cuda_state = torch.cuda.get_rng_state(device)
+        prefix_state = index.prefix_rng.getstate() if index.prefix_rng is not None else None
     dense_total = 0
     for _ in range(16):
         nll, dense, skipped = attempt_update(model, optimizer, scaler, rng, index, config, device, dtype, step)
@@ -167,6 +172,8 @@ def train_update(model, optimizer, scaler, rng, index, config, device, dtype, st
         if not skipped:
             return nll, dense_total
         rng.setstate(sampler_state)
+        if index.prefix_rng is not None:
+            index.prefix_rng.setstate(prefix_state)
         torch.set_rng_state(cpu_state)
         torch.cuda.set_rng_state(cuda_state, device)
     raise FloatingPointError("FP16 gradient overflow persisted after reducing the scale.")
@@ -232,12 +239,17 @@ def _train(*, stage: str, data, tokenizer_path, config_path, out, seed: int,
     torch.manual_seed(phase_seed)
     optimizer = new_optimizer(model, config)
     scaler = torch.amp.GradScaler("cuda", enabled=dtype == torch.float16)
+    recorded_config = asdict(config)
+    if not config.prefix_probability:
+        # Keep resume compatible with existing uniform checkpoints.
+        for key in ("prefix_probability", "prefix_seed"):
+            recorded_config.pop(key)
     metadata = dict(
         stage=stage, seed=seed, lineage=lineage, parent_sha256=initial_sha,
         parent_cost=parent_cost, sampler_seed=phase_seed, dropout_seed=phase_seed,
         dataset_fingerprint=manifest["fingerprint"], tokenizer_sha256=file_hash(tokenizer_path),
         tokenizer_kind=tokenizer.kind, tokenizer_fit_split=fit_split,
-        model_config=asdict(architecture), train_config=asdict(config),
+        model_config=asdict(architecture), train_config=recorded_config,
         train_split=train_split, validation_split=val_split, train_fraction=train_fraction,
         subset_seed=subset_seed, device=str(device), amp_dtype=str(dtype),
         device_name=torch.cuda.get_device_name(device) if device.type == "cuda" else platform.machine(),
@@ -247,7 +259,8 @@ def _train(*, stage: str, data, tokenizer_path, config_path, out, seed: int,
     val_songs = fixed_probe(data / f"{val_split}.jsonl", config.validation_songs,
                             manifest["splits"][val_split]["sha256"])
     index = SongIndex(data / f"{train_split}.jsonl", tokenizer, train_fraction,
-                      subset_seed, manifest["splits"][train_split]["sha256"])
+                      subset_seed, manifest["splits"][train_split]["sha256"],
+                      prefix_probability=config.prefix_probability, prefix_seed=config.prefix_seed)
     metadata["training_songs"] = len(index.offsets)
     state = dict(step=0, best_step=0, history=[], dense_positions=0, elapsed_seconds=0.0,
                  update_seconds=0.0, bad_intervals=0, peak_cuda_allocated_bytes=0)
@@ -260,6 +273,8 @@ def _train(*, stage: str, data, tokenizer_path, config_path, out, seed: int,
             optimizer.load_state_dict(checkpoint["optimizer"])
             scaler.load_state_dict(checkpoint["scaler"])
             rng.setstate(checkpoint["sampler_rng"])
+            if index.prefix_rng is not None:
+                index.prefix_rng.setstate(checkpoint["prefix_rng"])
             torch.set_rng_state(checkpoint["torch_rng"])
             if device.type == "cuda":
                 torch.cuda.set_rng_state(checkpoint["cuda_rng"], device)
@@ -323,6 +338,8 @@ def run_updates(model, optimizer, scaler, rng, index, config, device, dtype, sta
                           scaler=scaler.state_dict(), progress=state, sampler_rng=rng.getstate(),
                           torch_rng=torch.get_rng_state(),
                           cuda_rng=torch.cuda.get_rng_state(device) if device.type == "cuda" else None)
+        if index.prefix_rng is not None:
+            checkpoint["prefix_rng"] = index.prefix_rng.getstate()
         if improved:
             atomic_checkpoint(out / "best.pt", checkpoint)
         atomic_checkpoint(out / "last.pt", checkpoint)

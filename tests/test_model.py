@@ -111,9 +111,34 @@ def test_windows_are_song_local_and_budget_is_exact(mini_data):
         index.close()
 
 
-def test_interrupted_training_resume_and_transfer(mini_data, monkeypatch):
+def test_prefix_override_does_not_change_base_rng_draws(mini_data):
     data, tokpath = mini_data
-    kw = dict(data=data, tokenizer_path=tokpath, config_path=ROOT / "configs/smoke.yaml",
+    path = data / "target_train.jsonl"
+    tokenizer = Tokenizer.load(tokpath)
+    args = (path, tokenizer, 1.0, 42, file_hash(path))
+    uniform = SongIndex(*args)
+    prefix = SongIndex(*args, prefix_probability=1.0)
+    a, b = random.Random(12), random.Random(12)
+    try:
+        regular = [uniform.window(a, 3) for _ in range(20)]
+        forced = [prefix.window(b, 3) for _ in range(20)]
+        assert a.getstate() == b.getstate()
+        assert any(w[0] != tokenizer.bos_id for w in regular)
+        assert all(w[0] == tokenizer.bos_id for w in forced)
+    finally:
+        uniform.close()
+        prefix.close()
+
+
+@pytest.mark.parametrize("prefix_probability", [0.0, 0.25])
+def test_interrupted_training_resume_and_transfer(mini_data, monkeypatch, prefix_probability):
+    data, tokpath = mini_data
+    path = data / "resume-config.yaml"
+    import yaml
+    settings = yaml.safe_load((ROOT / "configs/smoke.yaml").read_text(encoding="utf-8"))
+    settings["training"]["prefix_probability"] = prefix_probability
+    path.write_text(yaml.safe_dump(settings), encoding="utf-8")
+    kw = dict(data=data, tokenizer_path=tokpath, config_path=path,
               seed=11, device_name="cpu")
     original = training.atomic_checkpoint
     complete = data / "complete"
