@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Restricted corpus, fitted tokenizers, model states and generated passages
+data/
+runs/
+checkpoints/
+*.pt
+*.pth
+.uv-cache/
+.venv-*/

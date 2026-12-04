@@ -1,0 +1,146 @@
+import json
+import random
+from pathlib import Path
+
+import pytest
+import torch
+
+from julgpt import training
+from julgpt.generation import generate
+from julgpt.model import GPT, GPTConfig, summed_nll
+from julgpt.tokenization import Tokenizer, file_hash, fit_split
+from julgpt.windows import SongIndex, padded_batch, score_songs, scoring_windows, training_batches
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture
+def mini_data(tmp_path):
+    songs = {
+        "target_train": ["à la gare\nun carnet bleu", "un tram au matin"],
+        "target_val": ["la pluie et la rue"],
+        "broad_train": ["un autre quartier", "un long trajet vers le parc"],
+        "broad_val": ["les pas du soir"],
+    }
+    manifest = {"fingerprint": "synthetic-fixture", "splits": {}}
+    for split, documents in songs.items():
+        path = tmp_path / f"{split}.jsonl"
+        with path.open("w", encoding="utf-8") as stream:
+            for i, text in enumerate(documents):
+                row = dict(id=f"{split}-{i}", group=f"{split}-{i}", text=text)
+                stream.write(json.dumps(row) + "\n")
+        manifest["splits"][split] = {"sha256": file_hash(path)}
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    tokenizer_path = tmp_path / "tokenizer.json"
+    fit_split(tmp_path, "target_train", "char", 128).save(tokenizer_path)
+    return tmp_path, tokenizer_path
+
+
+def small_model(vocab=32):
+    return GPT(GPTConfig(vocab, context_length=8, d_model=16, n_heads=4, n_layers=2,
+                         dropout=0.0, tie_weights=True))
+
+
+def test_causal_mask_shape_parameters_gradients():
+    torch.manual_seed(7)
+    model = small_model()
+    ids = torch.tensor([[1, 4, 5, 6, 7, 8]])
+    changed = ids.clone()
+    changed[0, 3:] = 9
+    logits = model(ids)
+    assert tuple(logits.shape) == (1, 6, 32)
+    torch.testing.assert_close(logits[:, :3], model(changed)[:, :3], rtol=0, atol=0)
+    assert model.output.weight is model.tokens.weight
+    assert model.parameter_count == 32 * 16 + 8 * 16 + 2 * (12 * 16**2 + 13 * 16) + 2 * 16
+    loss = summed_nll(logits[:, :-1], ids[:, 1:])
+    manual = sum(-logits[0, t].log_softmax(0)[ids[0, t+1]] for t in range(5))
+    torch.testing.assert_close(loss, manual)
+    loss.backward()
+    assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in model.parameters())
+    assert model.blocks[0].attention.qkv.weight.grad.abs().sum() > 0
+
+
+def test_scoring_counts_all_tokens_once_and_padding_is_ignored():
+    torch.manual_seed(9)
+    tokenizer = Tokenizer.fit("char", ["abcd"])
+    model = small_model(tokenizer.vocab_size)
+    docs = [{"id": "a", "text": "a"}, {"id": "b", "text": "abcda" * 7}, {"id": "c", "text": ""}]
+    batched = score_songs(model, tokenizer, docs, batch_size=3)
+    single = score_songs(model, tokenizer, docs, batch_size=1)
+    for sample, other, doc in zip(batched, single, docs):
+        assert sample["tokens"] == len(doc["text"]) + 1
+        assert sample["nll"] == pytest.approx(other["nll"], rel=1e-6)
+        ids = [tokenizer.bos_id, *tokenizer.encode(doc["text"]), tokenizer.eos_id]
+        recovered = [token for _, labels in scoring_windows(ids, 8) for token in labels if token != -100]
+        assert recovered == ids[1:]
+    ids, labels = padded_batch([([1, 4, 6], [4, 6, 2]), ([1], [2])], 0, "cpu")
+    with torch.no_grad():
+        loss = summed_nll(model(ids), labels)
+        direct = summed_nll(model(ids[:1]), labels[:1]) + summed_nll(model(ids[1:, :1]), labels[1:, :1])
+    torch.testing.assert_close(loss, direct)
+
+
+def test_seeded_generation_and_stop():
+    tokenizer = Tokenizer.fit("char", ["abcd"])
+    model = small_model(tokenizer.vocab_size)
+    settings = dict(temperature=0.8, top_k=3, top_p=0.95, repetition_penalty=1.2, seed=10)
+    a = generate(model, tokenizer, "a", max_new_tokens=18, **settings)
+    assert a == generate(model, tokenizer, "a", max_new_tokens=18, **settings)
+    assert set(a) <= set("abcd") and len(a) <= 18
+    # All allowed logits tie. Greedy takes the first allowed id (EOS).
+    for p in model.parameters():
+        p.data.zero_()
+    assert generate(model, tokenizer, "a", max_new_tokens=4, greedy=True) == ""
+
+
+def test_windows_are_song_local_and_budget_is_exact(mini_data):
+    data, tokpath = mini_data
+    path = data / "target_train.jsonl"
+    index = SongIndex(path, Tokenizer.load(tokpath), 1.0, 42, file_hash(path))
+    try:
+        songs = [index.song(i) for i in range(len(index.offsets))]
+        batches = list(training_batches(index, random.Random(12), 32, 4, 2))
+        assert sum(len(y) for batch in batches for _, y in batch) == 256
+        for batch in batches:
+            for x, y in batch:
+                seq = x + y[-1:]
+                assert x[1:] == y[:-1]
+                assert any(seq == song[:len(seq)] for song in songs)
+    finally:
+        index.close()
+
+
+def test_interrupted_training_resume_and_transfer(mini_data, monkeypatch):
+    data, tokpath = mini_data
+    kw = dict(data=data, tokenizer_path=tokpath, config_path=ROOT / "configs/smoke.yaml",
+              seed=11, device_name="cpu")
+    original = training.atomic_checkpoint
+    complete = data / "complete"
+    resumed = data / "resumed"
+    before = training.train(stage="pretrain", out=complete, **kw)
+
+    def interrupt(path, state):
+        original(path, state)
+        if path.name == "last.pt" and state["progress"]["step"] == 1:
+            raise RuntimeError("simulated interrupt")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(training, "atomic_checkpoint", interrupt)
+        with pytest.raises(RuntimeError, match="simulated interrupt"):
+            training.train(stage="pretrain", out=resumed, **kw)
+    after = training.train(stage="pretrain", out=resumed, resume=True, **kw)
+    assert before["supervised_tokens"] == after["supervised_tokens"] == 64
+    full, _ = training.load_model(complete / "last.pt", tokpath)
+    restored, _ = training.load_model(resumed / "last.pt", tokpath)
+    for x, y in zip(full.parameters(), restored.parameters()):
+        torch.testing.assert_close(x, y, rtol=0, atol=0)
+    transfer = training.train(stage="finetune", init=complete / "last.pt", out=data / "ft", **kw)
+    assert transfer["lineage"] == ["pretrain"]
+    assert transfer["broad_validation_after_transfer"]["songs"] == 1
+    with pytest.raises(ValueError, match="paired seed"):
+        training.train(stage="finetune", init=complete / "last.pt", out=data / "bad",
+                       **{**kw, "seed": 12})
+    tokpath.write_text(tokpath.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Tokenizer differs"):
+        training.load_model(complete / "last.pt", tokpath)
