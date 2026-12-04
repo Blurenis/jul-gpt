@@ -15,3 +15,30 @@ python scripts/count_marseille_candidates.py --data data/train-only --tokenizer 
 ```
 
 Le filtre est basé sur la scène documentée par l’[Office de tourisme](https://www.marseille-tourisme.com/decouvrez-marseille/culture-et-patrimoine/musique/marseille-et-le-hip-hop/) et la [Philharmonie de Paris](https://philharmoniedeparis.fr/fr/labalise/245-planete-marseille-sur-les-traces-du-rap-marseillais). Ce comptage ne construit pas encore un corpus d’entraînement régional et ne produit aucun score de modèle.
+
+## Vérifier les crédits sur l’archive source
+
+Les fichiers Study ne contiennent pas le champ invité. Une jointure locale validée par identifiant
+récupère les crédits (pas les paroles) sur les deux partitions larges. Un deuxième comptage met
+à l’écart les mentions explicites de JuL et les signatures collectives prévues pour revue.
+
+```bash
+python scripts/extract_marseille_credits.py --data data/train-only --archive data/raw/genius-song-lyrics.zip --out data/train-only/marseille-credits.private.json
+python scripts/count_marseille_candidates.py --data data/train-only --tokenizer runs/tokenizers/byte_bpe.json --credits data/train-only/marseille-credits.private.json
+```
+
+La jointure et le filtrage ne constituent pas encore le jeu d’entraînement régional.
+
+## Lecture à l’aveugle du pilote
+
+[Douze amorces et deux graines](marseille-prompts.json) définies avant génération.
+Donner aux petits GPT le même budget de génération et mélanger l’ordre des trois
+sorties pour chaque couple amorce/graine. Une sortie vide ou signalée pour
+recopie n’est pas repêchée en changeant de graine. Garder les sorties privées.
+
+Noter de 0 à 2 chaque dimension : lisibilité (incompréhensible, partielle,
+fluide), respect de l’amorce (hors sujet, lien fragile, suite naturelle) et
+forme rap (absente, quelques marques, forme convaincante). Le critère principal
+est une note de 2 aux deux premières dimensions. Rapporter séparément les
+répétitions, les signaux de recopie, la forme rap et l’accord entre lecteurs.
+La présence de régionalismes ne suffit pas à démontrer l’imitation de JuL.
