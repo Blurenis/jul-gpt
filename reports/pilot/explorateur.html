@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jul-GPT · Résultats du pilote</title>
+<style>
+  :root{color-scheme:light dark; font-family:system-ui,sans-serif}
+  body{max-width:52rem;margin:2rem auto;padding:0 1rem;line-height:1.55}
+  section{margin-block:2rem} select,input{font:inherit;margin-inline:.5em}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{padding:.5rem .3rem;border-bottom:1px solid GrayText;text-align:left}
+  meter{width:100%;height:.8rem} .note{color:GrayText} :focus-visible{outline:2px solid Highlight}
+</style>
+<main>
+<h1>Jul-GPT · Le pilote</h1>
+<p>À budget égal, rap FR → JuL ne bat pas JuL seul. Les scores portent sur 79 chansons de test. Un score plus bas est meilleur.</p>
+<section>
+<h2>Comparer sur le test</h2>
+<p><label>Graine <select id="score-seed"><option value="">Moyenne</option><option>11</option><option>23</option><option>37</option></select></label>
+<label><input id="matched" type="checkbox" checked>Seulement les deux GPT à budget égal</label></p>
+<table><thead><tr><th>Modèle</th><th colspan="2">Bits/octet</th></tr></thead><tbody id="scores"></tbody></table>
+<p class="note">Le n-gramme est sans graine. Les différences de bits/octet n’évaluent pas la qualité d’une suite libre.</p>
+</section>
+<section>
+<h2>Lire les relevés d’entraînement</h2>
+<p><label>Graine <select id="log-seed"><option>11</option><option>23</option><option>37</option></select></label>
+<label>Phase <select id="phase"><option>C</option><option>B-matched</option><option>B</option><option>B-half</option><option value="pretrain">Pré-entraînement rap FR</option><option value="matched_first">Phase initiale JuL seul</option></select></label></p>
+<table><thead><tr><th>Étape</th><th>Perte train</th><th>Perte validation</th></tr></thead><tbody id="history"></tbody></table>
+<p class="note">Pertes en nats par token. La phase rap FR est validée sur du rap FR ; les autres phases sont validées sur JuL.</p>
+</section>
+<p><a href="resultats.md">Rapport et intervalles</a> · <a href="training-history.csv">CSV des 72 relevés</a> · <a href="seed-scores.csv">CSV par graine</a></p>
+<noscript>Activer JavaScript pour les filtres locaux, ou ouvrir les CSV.</noscript>
+</main>
+<script type="application/json" id="data">{"mean":[{"model":"A","bits_per_byte":"2.114192746691716"},{"model":"B","bits_per_byte":"3.210260376978343"},{"model":"C","bits_per_byte":"2.9283299140396584"},{"model":"B-matched","bits_per_byte":"2.9057787468473943"},{"model":"B-half","bits_per_byte":"3.2114377330129904"}],"seed":[{"model":"A","seed":"","bits_per_byte":"2.114192746691716"},{"model":"B","seed":"11","bits_per_byte":"3.2060847974952686"},{"model":"B","seed":"23","bits_per_byte":"3.2098873164349437"},{"model":"B","seed":"37","bits_per_byte":"3.2148090170048165"},{"model":"C","seed":"11","bits_per_byte":"2.925517485540405"},{"model":"C","seed":"23","bits_per_byte":"2.923227710040023"},{"model":"C","seed":"37","bits_per_byte":"2.936244546538547"},{"model":"B-matched","seed":"11","bits_per_byte":"2.8991848312996678"},{"model":"B-matched","seed":"23","bits_per_byte":"2.9036854207404796"},{"model":"B-matched","seed":"37","bits_per_byte":"2.914465988502036"},{"model":"B-half","seed":"11","bits_per_byte":"3.2111098108555223"},{"model":"B-half","seed":"23","bits_per_byte":"3.204101692551451"},{"model":"B-half","seed":"37","bits_per_byte":"3.2191016956319984"}],"history":[{"seed":"11","phase":"B","step":"50","train_loss":"6.348327903747559","val_loss":"5.857478344788833"},{"seed":"11","phase":"B","step":"100","train_loss":"5.711554718017578","val_loss":"5.547464488913013"},{"seed":"11","phase":"B","step":"150","train_loss":"5.509114027023315","val_loss":"5.414481629885008"},{"seed":"11","phase":"B","step":"200","train_loss":"5.430705900192261","val_loss":"5.356083775770493"},{"seed":"11","phase":"B-half","step":"50","train_loss":"6.353639411926269","val_loss":"5.863199120660674"},{"seed":"11","phase":"B-half","step":"100","train_loss":"5.7181704711914065","val_loss":"5.554775802029183"},{"seed":"11","phase":"B-half","step":"150","train_loss":"5.528966636657715","val_loss":"5.421944060114813"},{"seed":"11","phase":"B-half","step":"200","train_loss":"5.440283346176147","val_loss":"5.361992156954277"},{"seed":"11","phase":"B-matched","step":"50","train_loss":"5.2818951988220215","val_loss":"5.100808162470428"},{"seed":"11","phase":"B-matched","step":"100","train_loss":"5.0510439205169675","val_loss":"4.92911813450008"},{"seed":"11","phase":"B-matched","step":"150","train_loss":"4.92755955696106","val_loss":"4.857329190763399"},{"seed":"11","phase":"B-matched","step":"200","train_loss":"4.889998188018799","val_loss":"4.8305937305116"},{"seed":"11","phase":"C","step":"50","train_loss":"5.370040493011475","val_loss":"5.163160464050268"},{"seed":"11","phase":"C","step":"100","train_loss":"5.1190893173217775","val_loss":"4.973426589952627"},{"seed":"11","phase":"C","step":"150","train_loss":"4.9807405853271485","val_loss":"4.897465620283311"},{"seed":"11","phase":"C","step":"200","train_loss":"4.940652980804443","val_loss":"4.868982277793825"},{"seed":"11","phase":"matched_first","step":"50","train_loss":"6.360338497161865","val_loss":"5.878509218050043"},{"seed":"11","phase":"matched_first","step":"100","train_loss":"5.714929227828979","val_loss":"5.551651570025875"},{"seed":"11","phase":"matched_first","step":"150","train_loss":"5.516674394607544","val_loss":"5.422163615302879"},{"seed":"11","phase":"matched_first","step":"200","train_loss":"5.4555774974823","val_loss":"5.369074062061788"},{"seed":"11","phase":"pretrain","step":"50","train_loss":"6.384170141220093","val_loss":"5.982413477772965"},{"seed":"11","phase":"pretrain","step":"100","train_loss":"5.823621129989624","val_loss":"5.772845885265242"},{"seed":"11","phase":"pretrain","step":"150","train_loss":"5.651939039230347","val_loss":"5.672011762846002"},{"seed":"11","phase":"pretrain","step":"200","train_loss":"5.594000539779663","val_loss":"5.626723232770093"},{"seed":"23","phase":"B","step":"50","train_loss":"6.365799112319946","val_loss":"5.846719165845758"},{"seed":"23","phase":"B","step":"100","train_loss":"5.7169187641143795","val_loss":"5.527982639341548"},{"seed":"23","phase":"B","step":"150","train_loss":"5.523481340408325","val_loss":"5.405027813125092"},{"seed":"23","phase":"B","step":"200","train_loss":"5.445464544296264","val_loss":"5.3557375659928335"},{"seed":"23","phase":"B-half","step":"50","train_loss":"6.3590113544464115","val_loss":"5.840957546613423"},{"seed":"23","phase":"B-half","step":"100","train_loss":"5.719688739776611","val_loss":"5.523243274982261"},{"seed":"23","phase":"B-half","step":"150","train_loss":"5.519444427490234","val_loss":"5.398490779550627"},{"seed":"23","phase":"B-half","step":"200","train_loss":"5.440291938781738","val_loss":"5.346031494158216"},{"seed":"23","phase":"B-matched","step":"50","train_loss":"5.329469347000122","val_loss":"5.105151468288302"},{"seed":"23","phase":"B-matched","step":"100","train_loss":"5.08618950843811","val_loss":"4.9344575371726584"},{"seed":"23","phase":"B-matched","step":"150","train_loss":"4.951538858413696","val_loss":"4.85885086864331"},{"seed":"23","phase":"B-matched","step":"200","train_loss":"4.90418004989624","val_loss":"4.833217677798516"},{"seed":"23","phase":"C","step":"50","train_loss":"5.381071195602417","val_loss":"5.132537352124225"},{"seed":"23","phase":"C","step":"100","train_loss":"5.120729532241821","val_loss":"4.957664057022351"},{"seed":"23","phase":"C","step":"150","train_loss":"4.9888056373596195","val_loss":"4.882835833660374"},{"seed":"23","phase":"C","step":"200","train_loss":"4.945957612991333","val_loss":"4.8596186434764315"},{"seed":"23","phase":"matched_first","step":"50","train_loss":"6.36174693107605","val_loss":"5.840372291268983"},{"seed":"23","phase":"matched_first","step":"100","train_loss":"5.710182199478149","val_loss":"5.529053455801119"},{"seed":"23","phase":"matched_first","step":"150","train_loss":"5.515018310546875","val_loss":"5.4049945076890715"},{"seed":"23","phase":"matched_first","step":"200","train_loss":"5.446016826629639","val_loss":"5.353330355252894"},{"seed":"23","phase":"pretrain","step":"50","train_loss":"6.377584953308105","val_loss":"5.966019188018834"},{"seed":"23","phase":"pretrain","step":"100","train_loss":"5.782403612136841","val_loss":"5.723352044257183"},{"seed":"23","phase":"pretrain","step":"150","train_loss":"5.621683502197266","val_loss":"5.629988909303531"},{"seed":"23","phase":"pretrain","step":"200","train_loss":"5.563022480010987","val_loss":"5.587232074801325"},{"seed":"37","phase":"B","step":"50","train_loss":"6.350673198699951","val_loss":"5.859377557643588"},{"seed":"37","phase":"B","step":"100","train_loss":"5.710294513702393","val_loss":"5.541998333144623"},{"seed":"37","phase":"B","step":"150","train_loss":"5.509531183242798","val_loss":"5.41689856107781"},{"seed":"37","phase":"B","step":"200","train_loss":"5.4577382469177245","val_loss":"5.367991321072728"},{"seed":"37","phase":"B-half","step":"50","train_loss":"6.357050952911377","val_loss":"5.868628373757049"},{"seed":"37","phase":"B-half","step":"100","train_loss":"5.711888017654419","val_loss":"5.541476094954309"},{"seed":"37","phase":"B-half","step":"150","train_loss":"5.51734974861145","val_loss":"5.418961230049395"},{"seed":"37","phase":"B-half","step":"200","train_loss":"5.453875961303711","val_loss":"5.369497743901537"},{"seed":"37","phase":"B-matched","step":"50","train_loss":"5.325301933288574","val_loss":"5.147549783951941"},{"seed":"37","phase":"B-matched","step":"100","train_loss":"5.100733070373535","val_loss":"4.967857968807907"},{"seed":"37","phase":"B-matched","step":"150","train_loss":"4.9582743835449214","val_loss":"4.879935173612073"},{"seed":"37","phase":"B-matched","step":"200","train_loss":"4.935844430923462","val_loss":"4.851641151937905"},{"seed":"37","phase":"C","step":"50","train_loss":"5.389642581939698","val_loss":"5.18480721775534"},{"seed":"37","phase":"C","step":"100","train_loss":"5.145465383529663","val_loss":"5.008006102757479"},{"seed":"37","phase":"C","step":"150","train_loss":"5.000231304168701","val_loss":"4.912890563389638"},{"seed":"37","phase":"C","step":"200","train_loss":"4.977344732284546","val_loss":"4.885754544313473"},{"seed":"37","phase":"matched_first","step":"50","train_loss":"6.351021089553833","val_loss":"5.872265360968155"},{"seed":"37","phase":"matched_first","step":"100","train_loss":"5.717693977355957","val_loss":"5.546760566997709"},{"seed":"37","phase":"matched_first","step":"150","train_loss":"5.536902580261231","val_loss":"5.418270706299011"},{"seed":"37","phase":"matched_first","step":"200","train_loss":"5.436081438064575","val_loss":"5.37046964736526"},{"seed":"37","phase":"pretrain","step":"50","train_loss":"6.378301668167114","val_loss":"5.984389939486167"},{"seed":"37","phase":"pretrain","step":"100","train_loss":"5.809195833206177","val_loss":"5.7677210568532224"},{"seed":"37","phase":"pretrain","step":"150","train_loss":"5.644214124679565","val_loss":"5.667398866054253"},{"seed":"37","phase":"pretrain","step":"200","train_loss":"5.5833783531188965","val_loss":"5.629537592748144"}]}</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const data = JSON.parse(byId("data").textContent);
+const names = {A:"N-gramme",B:"GPT JuL seul",C:"GPT rap FR → JuL","B-matched":"GPT JuL seul (budget égal)","B-half":"GPT JuL sous-ensemble"};
+const decimal = x => (+x).toLocaleString("fr-FR", {minimumFractionDigits:3, maximumFractionDigits:3});
+function appendRow(table, values) {
+  const row = table.insertRow();
+  for (const value of values) {
+    const cell = row.insertCell();
+    if (typeof value === "object") cell.append(value); else cell.textContent = value;
+  }
+}
+function scores() {
+  const table = byId("scores"); table.replaceChildren();
+  const seed = byId("score-seed").value;
+  const rows = seed ? data.seed.filter(x => x.seed === seed || x.model === "A") : data.mean;
+  for (const x of rows) {
+    if (byId("matched").checked && !["C","B-matched"].includes(x.model)) continue;
+    const bar = document.createElement("meter");
+    bar.max = 4; bar.value = Number(x.bits_per_byte); bar.setAttribute("aria-label", names[x.model]);
+    appendRow(table, [names[x.model], decimal(x.bits_per_byte), bar]);
+  }
+}
+function logs() {
+  const table = byId("history"); table.replaceChildren();
+  for (const x of data.history.filter(x => x.seed === byId("log-seed").value && x.phase === byId("phase").value)) {
+    appendRow(table, [x.step, decimal(x.train_loss), decimal(x.val_loss)]);
+  }
+}
+for (const id of ["score-seed","matched"]) byId(id).addEventListener("change", scores);
+for (const id of ["log-seed","phase"]) byId(id).addEventListener("change", logs);
+scores(); logs();
+</script>
+</html>

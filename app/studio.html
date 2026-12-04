@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jul-GPT · Studio guidé</title>
+<style>
+:root{color-scheme:dark;--bg:#11141d;--panel:#1a2030;--ink:#f2f4ff;--muted:#b5c3dd;--lime:#d8f780;--line:#45516a}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.53 system-ui,sans-serif}
+main{width:min(48rem,100%);box-sizing:border-box;margin:auto;padding:clamp(1rem,5vw,3rem)}
+a{color:var(--lime)}.kicker{color:var(--lime);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-top:1.55rem;font-size:.82rem}
+h1{font-size:clamp(2rem,6vw,4rem);line-height:1.02;letter-spacing:-.04em;margin:.4rem 0 1rem}
+p{color:var(--muted)}form{display:grid;gap:.65rem;margin:1.1rem 0}
+textarea,button,select{font:inherit;border:1px solid var(--line);border-radius:.7rem;padding:.6rem .8rem;color:var(--ink);background:var(--panel)}
+textarea{min-height:4rem;resize:vertical}button{cursor:pointer;background:var(--lime);color:#15200a;font-weight:700}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}button:disabled{opacity:.55;cursor:wait}
+#result{border:1px solid var(--line);border-radius:1rem;background:var(--panel);padding:1rem}
+#reply{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:1.18rem}#reply mark{color:var(--lime);background:none}
+#err{color:#ffb6b6}
+</style>
+<main>
+<a href="/">Revenir au labo Jul-GPT</a>
+<p class="kicker">Mode séparé · modèle externe</p>
+<h1>Continue une amorce</h1>
+<p>Ce studio utilise Qwen2.5-1.5B-Instruct en local. Il ne fait pas partie de la comparaison scientifique des GPT entraînés depuis zéro.</p>
+<form id="generator">
+<label for="prompt">Ton amorce</label><textarea id="prompt" maxlength="160" required>Sous les lampadaires, mon vélo</textarea>
+<div class="row"><label for="seed">Tirage</label><select id="seed"><option value="101">101</option><option value="202">202</option><option value="137" selected>137</option></select><button type="submit">Continuer</button></div>
+</form>
+<p id="note" role="status" aria-live="polite"></p><p id="err" role="alert"></p>
+<section id="result" hidden><div id="reply"></div><p id="meta"></p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+$('generator').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const b=e.currentTarget.querySelector('button');b.disabled=true;$('note').textContent='Génération locale en cours…';$('err').textContent='';$('result').hidden=true;
+ try{
+  const request=await fetch('/api/guided',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({prompt:$('prompt').value,seed:Number($('seed').value)})});
+  const data=await request.json();if(!request.ok)throw Error(data.error);
+  const mark=document.createElement('mark');mark.textContent=data.prompt;
+  $('reply').replaceChildren(mark,document.createTextNode(data.continuation||' (pas de continuation)'));
+  $('meta').textContent=data.engine+' · '+(data.elapsed_ms/1000).toLocaleString('fr-FR',{maximumFractionDigits:1})+' s sur ce CPU';
+  $('result').hidden=false;$('note').textContent='Brouillon généré, à relire.';
+ }catch(error){$('err').textContent=error.message;$('note').textContent='';}
+ finally{b.disabled=false;}
+});
+</script>
+</html>
