@@ -221,3 +221,27 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# JUL-GPT: keep only text-free split manifests in Git.
+data/raw/
+data/processed/
+*.private.jsonl
+checkpoints/
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+.venv-eda/
+
+# Controlled Rap Study: keep corpus, artifacts and generated text local.
+data/*
+!data/splits/
+data/splits/*
+!data/splits/jul_split.csv
+!data/splits/pretrain_exclusions.csv
+!data/splits/similarity_matches.csv
+!data/splits/summary.json
+runs/
+results/
+.uv-cache/
+.venv-*/

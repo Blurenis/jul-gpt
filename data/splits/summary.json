@@ -1,0 +1,23 @@
+{
+  "allowed_pretrain": 111756,
+  "eligible_french_rap": 111915,
+  "excluded_external_holdout": 1,
+  "excluded_total": 159,
+  "external_matches": 2,
+  "grouped_jul_songs": 16,
+  "jul": 787,
+  "jul_groups": 779,
+  "seed": 42,
+  "split_counts": {
+    "test": 79,
+    "train": 629,
+    "validation": 79
+  },
+  "target_pair_matches": 8,
+  "thresholds": {
+    "containment": 0.88,
+    "jaccard": 0.65,
+    "length_ratio": 0.5,
+    "min_shared_shingles": 25
+  }
+}
