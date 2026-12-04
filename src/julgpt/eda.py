@@ -71,7 +71,7 @@ def describe(data: Path, out: Path) -> dict:
     """Audit the split files, count corpus units and compare training distributions."""
     manifest = json.loads((data / "manifest.json").read_text(encoding="utf-8"))
     out.mkdir(parents=True, exist_ok=True)
-    artists, used_ids, used_groups = Counter(), set(), set()
+    artists, used_ids, group_splits = Counter(), set(), {}
     vocab, chars, metrics, split_info = {}, {}, {}, {}
     french_words = {"le","la","les","de","du","des","je","tu","et","il","on","nous","en","un","une","pas"}
     for split in SPLITS:
@@ -85,9 +85,8 @@ def describe(data: Path, out: Path) -> dict:
             for line in stream:
                 hasher.update(line)
                 song = json.loads(line)
-                if song["group"] in used_groups or song["id"] in used_ids:
-                    raise ValueError(f"Duplicated group or source ID in {split}")
-                used_groups.add(song["group"])
+                if group_splits.setdefault(song["group"], split) != split or song["id"] in used_ids:
+                    raise ValueError(f"Group crosses partitions or source ID was repeated in {split}")
                 used_ids.add(song["id"])
                 artists[key(song["artist"])] += 1
                 text = song["text"]
@@ -121,7 +120,7 @@ def describe(data: Path, out: Path) -> dict:
         split_info[split] = info
     with (out/"artist_frequency.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream)
-        writer.writerow(["normalized_lead_artist","retained_song_groups"])
+        writer.writerow(["normalized_lead_artist","retained_song_rows"])
         writer.writerows(sorted(artists.items(), key=lambda pair: (-pair[1], pair[0])))
     with (out/"corpus_counts.csv").open("w", encoding="utf-8", newline="") as stream:
         columns = ["songs","utf8_bytes","characters","words","nonempty_lines","stanzas"]
@@ -135,7 +134,7 @@ def describe(data: Path, out: Path) -> dict:
               "missing_by_column":manifest["missing_by_column"], "policy":manifest["policy"],
               "splits":split_info, "split_hashes":{s:manifest["splits"][s]["sha256"] for s in SPLITS},
               "lead_artist_count":len(artists), "top_artists":artists.most_common(20),
-              "audit":{"unique_retained_ids":len(used_ids),"unique_retained_groups":len(used_groups)}}
+              "audit":{"unique_retained_ids":len(used_ids),"unique_retained_groups":len(group_splits)}}
     (out/"corpus_summary.json").write_text(json.dumps(public, indent=2, ensure_ascii=False)+"\n", encoding="utf-8")
     _figures(out, artists, metrics, vocab)
     return public

@@ -1,6 +1,6 @@
 # Experimental protocol
 
-The primary question is whether broad French rap training helps a randomly initialized decoder model predict unseen Jul songs. The observational unit is a song after duplicate grouping. The fixed split seed is 42. The optimizer seeds are 11, 23 and 37. These choices precede inspection of test scores. Repeating seeds estimates initialization and training variability on this split. It does not create additional independent test songs.
+The primary question is whether broad French rap training helps a randomly initialized decoder model predict unseen Jul songs. The default Study pipeline uses the published JuL assignments. A scored row is a song, and detected variants of a JuL song remain in the same partition. The broad pilot excludes target songs and their known matches; it tests transfer from other French rap before adaptation on JuL. The fixed split seed is 42. The optimizer seeds are 11, 23 and 37. These choices precede inspection of test scores. Repeating seeds estimates initialization and training variability on this split. It does not create additional independent test songs.
 
 | Arm | First phase | Second phase | Supervised prediction budget |
 |---|---|---|---:|
@@ -16,7 +16,7 @@ Model C versus B tests the practical value of adding a pre-training phase. C ver
 
 Score all fixed final checkpoints on the same target test songs, using the same lossless byte BPE for B, B-half, B-matched and C. Compare pooled negative log probability divided by the total UTF-8 bytes and by ln(2). Include the probability of EOS once per song and treat BOS as given. Lower bits per byte (BPB) means the model assigned more probability to these texts. The sign of C minus B-matched is the primary effect. An interval spanning zero is inconclusive. The pooled estimate gives long songs more influence. Token perplexity is interpretable only within a common tokenization. For lossy tokenizers report unknowns and token loss separately.
 
-Use paired bootstrap resampling of song IDs and retain pairing across model runs. Report seed-specific values, their mean and sample SD, and distinguish song resampling uncertainty from seed and catalog uncertainty. Inspect validation loss without changing the registered pilot. Use validation alone for future model selection. A subsequent tuned study requires a fresh confirmation set if this test set has influenced design decisions.
+Use paired bootstrap resampling of song IDs and retain pairing across model runs. Related versions can make song-level intervals too narrow; do not interpret them as independent groups. Report seed-specific values, their mean and sample SD, and distinguish song resampling uncertainty from seed and catalog uncertainty. Inspect validation loss without changing the registered pilot. Use validation alone for future model selection. A subsequent tuned study requires a fresh confirmation set if this test set has influenced design decisions.
 
 ## Capacity and budgets
 

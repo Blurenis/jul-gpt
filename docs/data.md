@@ -29,6 +29,17 @@ On ne conserve que les paroles non vides dont les métadonnées indiquent `langu
 
 Le score est une heuristique : il ne couvre pas toutes les variantes, et ne recherche pas de chaînes de correspondance uniquement entre titres d’autres artistes. Les erreurs des étiquettes de langue/genre et les collaborations présentes uniquement dans le champ invité ne sont pas corrigées. Relire un échantillon de correspondances et de cas limites avant de lancer les entraînements finaux.
 
+## Brancher le pipeline Study sur le split commun
+
+```bash
+python -m pip install -r requirements.txt
+python scripts/prepare_data.py --input data/raw/genius-song-lyrics.zip --out data/processed
+```
+
+Le script accepte aussi le CSV extrait. Il ne recalcule pas les groupes ni les affectations JuL : tous les IDs publiés sont conservés avec le nettoyage commun, y compris les variantes appartenant au même groupe. Le n-gramme et les GPT de Study se servent alors des mêmes `target_train`, `target_val` et `target_test`. Le corpus large de Study est volontairement distinct : il exclut tous les titres JuL, les correspondances externes signalées et les copies textuelles exactes des chansons JuL après normalisation. Il déduplique aussi les textes exacts entre titres non-JuL avant de réserver environ 10 % des groupes au contrôle large. Il ne garantit pas la détection exhaustive des reprises ou variantes proches entre titres non-JuL.
+
+La nouvelle empreinte lie les manifestes et les fichiers produits. Refaire le tokenizer, les entraînements et les évaluations : les anciens résultats ne sont pas directement comparables. `--experimental-resplit` conserve l’ancien comportement pour les fixtures ; ne pas l’utiliser sur l’expérience principale. Les JSONL, tokenizers et checkpoints restent locaux.
+
 ## Test sans télécharger le corpus
 
 ```bash

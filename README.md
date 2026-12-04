@@ -12,7 +12,7 @@ Comparaison sur les mêmes chansons de test : n-gramme de caractères, GPT JuL-s
 ## Controlled Rap Study
 
 - [Protocole expérimental](reports/protocol.md), [architecture](reports/architecture.md) et [évaluation](reports/evaluation.md).
-- [Notebook exploratoire du pipeline Study](notebooks/01_eda_study.ipynb) : utilise le corpus fingerprinté que produit `scripts/prepare_data.py`. Ne pas confondre cette partition avec les manifestes CSV et le notebook exécuté ci-dessus : le code ne les partage pas encore. Pour comparer des scores, utiliser la même partition pour tous les modèles.
+- [Notebook exploratoire du pipeline Study](notebooks/01_eda_study.ipynb) : utilise les mêmes affectations JuL que les manifestes CSV et le notebook exécuté ci-dessus. Voir [préparer les fichiers Study](docs/data.md#brancher-le-pipeline-study-sur-le-split-commun) avant d’entraîner ou de comparer des modèles.
 - Étude complète : `python -m pip install -r requirements.txt`. Exploration seule : `python -m pip install -r requirements-eda.txt`.
 
 Équipe : Jérémie Ondzaghe, Léo Merville et Prathmesh Singh Chouhan.

@@ -1,5 +1,6 @@
 """Reproduce the fixed-budget arms on an already prepared, fingerprinted corpus."""
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -25,12 +26,21 @@ def main():
     p.add_argument("--device", choices=["cpu", "cuda", "auto"], default="auto")
     p.add_argument("--phase", choices=["train", "evaluate", "all"], default="all")
     p.add_argument("--skip-half", action="store_true", help="Omit the data-size sensitivity arm.")
+    p.add_argument("--allow-experimental-split", action="store_true",
+                   help="Allow a noncanonical dataset for a synthetic smoke run.")
     p.add_argument("--resume", action="store_true", help="Verify and resume existing GPT runs.")
     a = p.parse_args()
     if len(set(a.seeds)) != len(a.seeds):
         p.error("Use unique seeds")
     # Resolve relative to the caller before invoking tools from the repository root.
     data, config, out, report, tokenizer = (v.resolve() for v in (a.data, a.config, a.out, a.report, a.tokenizer))
+    manifest_path = data / "manifest.json"
+    if not manifest_path.is_file():
+        p.error(f"Missing {manifest_path}; run scripts/prepare_data.py first")
+    with manifest_path.open(encoding="utf-8") as file:
+        manifest = json.load(file)
+    if not a.allow_experimental_split and not manifest.get("shared_manifests"):
+        p.error("Expected the shared JuL split; regenerate the data with scripts/prepare_data.py")
     import torch
     device = ("cuda" if torch.cuda.is_available() else "cpu") if a.device == "auto" else a.device
     evaluations = []
