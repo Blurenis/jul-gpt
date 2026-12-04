@@ -231,3 +231,4 @@ checkpoints/
 *.pt
 *.pth
 *.safetensors
+.venv-eda/

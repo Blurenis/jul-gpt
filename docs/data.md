@@ -34,3 +34,38 @@ Le score est une heuristique : il ne couvre pas toutes les variantes, et ne rech
 ```bash
 python -m tests.test_data_split
 ```
+
+## Reproduire l’EDA
+
+Depuis la racine du dépôt, après avoir téléchargé l’archive Kaggle version 1 :
+
+```bash
+python -m pip install -r requirements-eda.txt
+python scripts/summarize_corpus.py data/raw/genius-song-lyrics.zip
+python scripts/run_eda_notebook.py
+python -m unittest tests.test_text tests.test_eda tests.test_dataset
+```
+
+Le rapport source est `reports/corpus_eda.json`. Le notebook contient ses sorties exécutées.
+Les statistiques textuelles excluent les chansons JuL de validation/test et les exclusions
+supplémentaires du corpus d'apprentissage. Le nettoyage commun des futurs modèles est
+`src/jul_gpt/data/text.py`. Il conserve les répétitions, accents, ponctuation et
+structure de lignes ; les empreintes servant à repérer les versions proches ont leur
+propre normalisation, qui n’est pas donnée aux modèles.
+
+### Points à retenir de l'EDA
+
+- JuL (apprentissage) : longueur médiane de 521 tokens lexicaux, p90 de 963,
+  vocabulaire observé de 23 256 tokens lexicaux. Le tokenizer du GPT n’est pas encore ajusté.
+- Le texte de 8 paires de chansons de JuL justifie de traiter ces paires
+  comme des groupes pour le split. Deux entrées créditées à d'autres artistes ont
+  également été signalées ; l'une est liée à une chanson tenue à l'écart et a été
+  exclue du pré-entraînement. Le score de titre n’est pas un critère d’inclusion :
+  des titres différents peuvent avoir beaucoup de paroles en commun. Nous conservons
+  donc les groupes par prudence, sans les déclarer copies certaines.
+- Sur le filtre `rap` / `fr`, les deux champs de détection de langue sont
+  d’accord sur le français. Ce constat est conditionnel au filtre et ne mesure
+  pas la précision linguistique du corpus complet.
+- Point de raccord pour le n-gramme et le GPT : `iter_documents` dans
+  `src/jul_gpt/data/dataset.py`, qui applique les exclusions et fournit
+  les chansons séparément, sans former de fenêtres entre deux titres.
