@@ -67,7 +67,7 @@ propre normalisation, qui n’est pas donnée aux modèles.
 ### Points à retenir de l'EDA
 
 - JuL (apprentissage) : longueur médiane de 521 tokens lexicaux, p90 de 963,
-  vocabulaire observé de 23 256 tokens lexicaux. Le tokenizer du GPT n’est pas encore ajusté.
+  vocabulaire observé de 23 256 tokens lexicaux. Le pilote a ensuite appris un BPE octets de taille 1 024, exclusivement sur ce split.
 - Le texte de 8 paires de chansons de JuL justifie de traiter ces paires
   comme des groupes pour le split. Deux entrées créditées à d'autres artistes ont
   également été signalées ; l'une est liée à une chanson tenue à l'écart et a été

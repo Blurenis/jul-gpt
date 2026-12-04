@@ -245,3 +245,8 @@ runs/
 results/
 .uv-cache/
 .venv-*/
+
+# Private scratch outputs from exploratory experiments.
+*.private.json
+*.private.csv
+*.private.txt
