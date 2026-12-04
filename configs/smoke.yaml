@@ -1,0 +1,13 @@
+# For synthetic integration tests. Each stage supervises 64 next-token labels.
+model: {context_length: 16, d_model: 16, n_heads: 2, n_layers: 1, dropout: 0.1, tie_weights: true}
+training:
+  batch_size: 2
+  learning_rate: 0.001
+  schedule: constant
+  eval_every: 1
+  validation_songs: 2
+  cpu_threads: 1
+  amp: false
+phases:
+  artist: {steps: 2}
+  pretrain: {steps: 2}
