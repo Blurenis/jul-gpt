@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# JUL-GPT: keep only text-free split manifests in Git.
+data/raw/
+data/processed/
+*.private.jsonl
+checkpoints/
+*.ckpt
+*.pt
+*.pth
+*.safetensors
