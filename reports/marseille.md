@@ -83,3 +83,23 @@ Le runner sauvegarde les scores agrégés, un paquet anonyme et sa clé, sépar�
 et en local. Ne pas publier les paquets, les poids, ni les variantes JSONL.
 Les sorties manquantes ou retenues restent des échecs du critère principal, pas
 des cas effacés de la comparaison.
+
+## Résultat exploratoire : graine d’entraînement 11
+
+| Condition | Bits/octet sur 79 titres JuL de validation (moins = mieux) | Suites lisibles et dans le sujet | Signaux de recopie |
+|---|---:|---:|---:|
+| JuL seul | 2,691 | 0/24 | 0/24 |
+| Autre rap → JuL | 2,718 | 0/24 | 0/24 |
+| Marseille → JuL | 2,714 | 0/24 | 0/24 |
+
+Marseille est à −0,0035 bit/octet par rapport à autre rap, mais à +0,0233
+par rapport à JuL seul. Pas de preuve d’un avantage du corpus régional à ce
+budget : les trois modèles ont tendance à réutiliser les mêmes fragments
+malgré des amorces différentes. Les 72 sorties ont été soumises à une lecture
+exploratoire unique (assistant, identités masquées), non à une évaluation
+humaine indépendante. Zéro signal de recopie ne garantit pas l’originalité.
+Les deux graines de génération ne sont pas des répétitions de l’entraînement.
+
+Les deux constructions indépendantes ont produit exactement les mêmes fichiers.
+Les trois branches du test court ont terminé et 37 tests locaux passent.
+L’évaluation est restée en validation et le modèle de la démo est inchangé.
