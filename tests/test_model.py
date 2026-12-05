@@ -169,3 +169,64 @@ def test_interrupted_training_resume_and_transfer(mini_data, monkeypatch, prefix
     tokpath.write_text(tokpath.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="Tokenizer differs"):
         training.load_model(complete / "last.pt", tokpath)
+
+
+def test_line_objective_masks_prefix_and_matches_label_budget(tmp_path):
+    from julgpt.windows import LineContinuationIndex, line_cuts, line_example
+    text = "Un carnet bleu repose sur une vieille chaise.\nLe jour se lève et la rue reprend vie."
+    tok = Tokenizer.fit("char", [text])
+    expected_prefix = "Un carnet bleu"
+    expected_tail = " repose"
+    start, boundary = next(line_cuts(text))
+    assert text[start:boundary] == expected_prefix
+    xs, ys = line_example(text, (start, boundary), tok, 64, len(expected_tail))
+    assert xs == [tok.bos_id, *tok.encode(expected_prefix), *tok.encode(expected_tail[:-1])]
+    assert ys == [-100] * len(expected_prefix) + tok.encode(expected_tail)
+    path = tmp_path / "local.jsonl"
+    path.write_text(json.dumps({"id": "1", "group": "g1", "text": text}), encoding="utf-8")
+    index = LineContinuationIndex(path, tok, 1, 42, file_hash(path))
+    try:
+        batches = list(training_batches(index, random.Random(42), 64, 3, 2))
+        assert sum(y != -100 for batch in batches for _, labels in batch for y in labels) == 384
+        assert all(xs[0] == tok.bos_id and ys[0] == -100 for batch in batches for xs, ys in batch)
+        assert all(len(xs) == len(ys) <= 64 for batch in batches for xs, ys in batch)
+    finally:
+        index.close()
+
+
+def test_line_objective_resume_is_deterministic(mini_data, monkeypatch):
+    import yaml
+    data, tokpath = mini_data
+    path = data / "target_train.jsonl"
+    row = {"id": "l1", "group": "g1", "text": "un joli petit chat marche sur la route"}
+    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    manifest_path = data / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["splits"]["target_train"]["sha256"] = file_hash(path)
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    fit_split(data, "target_train", "char", 128).save(tokpath)
+    cfg = yaml.safe_load((ROOT / "configs/smoke.yaml").read_text(encoding="utf-8"))
+    cfg["phases"]["artist"]["objective"] = "line_continuation"
+    config_path = data / "line.yaml"
+    config_path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    opts = dict(stage="artist", data=data, tokenizer_path=tokpath, config_path=config_path,
+                seed=11, device_name="cpu")
+    full, interrupted = data / "full", data / "interrupted"
+    expected = training.train(out=full, **opts)
+    original = training.atomic_checkpoint
+
+    def stop_after_first(path, state):
+        original(path, state)
+        if path.name == "last.pt" and state["progress"]["step"] == 1:
+            raise RuntimeError("interrupt once")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(training, "atomic_checkpoint", stop_after_first)
+        with pytest.raises(RuntimeError, match="interrupt once"):
+            training.train(out=interrupted, **opts)
+    actual = training.train(out=interrupted, resume=True, **opts)
+    assert expected["supervised_tokens"] == actual["supervised_tokens"] == 64
+    a, _ = training.load_model(full / "last.pt", tokpath)
+    b, _ = training.load_model(interrupted / "last.pt", tokpath)
+    for left, right in zip(a.parameters(), b.parameters()):
+        torch.testing.assert_close(left, right, rtol=0, atol=0)

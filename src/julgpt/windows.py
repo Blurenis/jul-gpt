@@ -4,6 +4,7 @@ import hashlib
 import heapq
 import json
 import random
+import re
 from array import array
 from collections import OrderedDict
 from pathlib import Path
@@ -92,6 +93,55 @@ class SongIndex:
         return song[start:start + context + 1]
 
 
+def line_cuts(text):
+    """Eligible word-boundary cuts in a line, keeping at least two words as a tail."""
+    for line in re.finditer(r"[^\r\n]+", text):
+        words = list(re.finditer(r"\S+", line.group()))
+        start = line.start() + words[0].start() if words else 0
+        for n in range(3, min(8, len(words) - 2) + 1):
+            # Leave the space after the last prompt word on the continuation side.
+            yield start, line.start() + words[n - 1].end()
+
+
+def line_example(text, cut, tokenizer, context, max_targets):
+    start, boundary = cut
+    head = tokenizer.encode(text[start:boundary])
+    if not head or len(head) >= context:
+        return None
+    tail = tokenizer.encode(text[boundary:boundary + 700])
+    tail = tail[:min(context - len(head), max_targets)]
+    if not tail:
+        return None
+    sequence = [tokenizer.bos_id, *head, *tail]
+    return sequence[:-1], [-100] * len(head) + tail
+
+
+class LineContinuationIndex(SongIndex):
+    """Choose line prompts per song; never supervise prompt positions."""
+    def __init__(self, path, tokenizer, fraction, subset_seed, expected_sha):
+        super().__init__(path, tokenizer, fraction, subset_seed, expected_sha)
+        self.line_songs = []
+        try:
+            for offset in self.offsets:
+                self.file.seek(offset)
+                text = json.loads(self.file.readline())["text"]
+                if cuts := list(line_cuts(text)):
+                    self.line_songs.append((text, cuts))
+            if not self.line_songs:
+                raise ValueError("No line continuations found in the selected songs.")
+        except BaseException:
+            self.close()
+            raise
+
+    def example(self, rng, context, max_targets):
+        for _ in range(256):
+            text, cuts = self.line_songs[rng.randrange(len(self.line_songs))]
+            example = line_example(text, cuts[rng.randrange(len(cuts))], self.tokenizer, context, max_targets)
+            if example is not None:
+                return example
+        raise ValueError("No line prompt fits this context.")
+
+
 def padded_batch(examples: list, pad_id: int, device):
     """Right padding is masked in the labels and lies outside every valid causal prefix."""
     length = max(len(inputs) for inputs, _ in examples)
@@ -107,9 +157,15 @@ def training_batches(index: SongIndex, rng: random.Random, context: int, batch_s
     remaining = context * batch_size * accumulation
     examples = []
     while remaining:
-        song_window = index.window(rng, context)[:remaining + 1]
-        examples.append((song_window[:-1], song_window[1:]))
-        remaining -= len(song_window) - 1
+        if isinstance(index, LineContinuationIndex):
+            example = index.example(rng, context, remaining)
+            targets = sum(x != -100 for x in example[1])
+        else:
+            song_window = index.window(rng, context)[:remaining + 1]
+            example = (song_window[:-1], song_window[1:])
+            targets = len(song_window) - 1
+        examples.append(example)
+        remaining -= targets
         if len(examples) == batch_size or not remaining:
             yield examples
             examples = []
