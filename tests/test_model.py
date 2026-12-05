@@ -230,3 +230,31 @@ def test_line_objective_resume_is_deterministic(mini_data, monkeypatch):
     b, _ = training.load_model(interrupted / "last.pt", tokpath)
     for left, right in zip(a.parameters(), b.parameters()):
         torch.testing.assert_close(left, right, rtol=0, atol=0)
+
+
+def test_line_stop_labels_actual_boundary_and_does_not_invent_eos():
+    from julgpt.windows import line_cuts, line_example
+    text = "Un carnet bleu repose sur une table. \r\nAutre ligne à ne pas superviser."
+    tok = Tokenizer.fit("char", [text])
+    cut = next(line_cuts(text))
+    head = tok.encode("Un carnet bleu")
+    tail = tok.encode(" repose sur une table.")
+    x, y = line_example(text, cut, tok, 64, 64, stop_at_line=True)
+    assert x == [tok.bos_id, *head, *tail]
+    assert y == [-100] * len(head) + tail + [tok.eos_id]
+    _, y = line_example(text, cut, tok, 64, 4, stop_at_line=True)
+    assert y == [-100] * len(head) + tail[:4]
+    _, y = line_example(text, cut, tok, len(head) + 4, 64, stop_at_line=True)
+    assert y == [-100] * len(head) + tail[:4]
+
+
+def test_generation_telemetry_separates_eos_from_hitting_the_limit():
+    tokenizer = Tokenizer.fit("char", ["abcd"])
+    model = small_model(tokenizer.vocab_size)
+    for p in model.parameters():
+        p.data.zero_()
+    stats = {}
+    assert generate(model, tokenizer, "a", max_new_tokens=4, greedy=True, telemetry=stats) == ""
+    assert stats == {"generated_tokens": 0, "stop_reason": "eos"}
+    assert generate(model, tokenizer, "a", max_new_tokens=0, greedy=True, telemetry=stats) == ""
+    assert stats == {"generated_tokens": 0, "stop_reason": "limit"}

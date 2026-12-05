@@ -103,12 +103,19 @@ def line_cuts(text):
             yield start, line.start() + words[n - 1].end()
 
 
-def line_example(text, cut, tokenizer, context, max_targets):
+def line_example(text, cut, tokenizer, context, max_targets, *, stop_at_line=False):
     start, boundary = cut
     head = tokenizer.encode(text[start:boundary])
     if not head or len(head) >= context:
         return None
-    tail = tokenizer.encode(text[boundary:boundary + 700])
+    if stop_at_line:
+        end = re.search(r"[\r\n]", text[boundary:])
+        tail_text = (text[boundary:boundary + end.start()] if end else text[boundary:]).rstrip()
+        # Insert a real termination label only after the actual line end. Trimming
+        # the training budget must never manufacture an early stop.
+        tail = [*tokenizer.encode(tail_text), tokenizer.eos_id]
+    else:
+        tail = tokenizer.encode(text[boundary:boundary + 700])
     tail = tail[:min(context - len(head), max_targets)]
     if not tail:
         return None
@@ -118,8 +125,9 @@ def line_example(text, cut, tokenizer, context, max_targets):
 
 class LineContinuationIndex(SongIndex):
     """Choose line prompts per song; never supervise prompt positions."""
-    def __init__(self, path, tokenizer, fraction, subset_seed, expected_sha):
+    def __init__(self, path, tokenizer, fraction, subset_seed, expected_sha, *, stop_at_line=False):
         super().__init__(path, tokenizer, fraction, subset_seed, expected_sha)
+        self.stop_at_line = stop_at_line
         self.line_songs = []
         try:
             for offset in self.offsets:
@@ -136,7 +144,8 @@ class LineContinuationIndex(SongIndex):
     def example(self, rng, context, max_targets):
         for _ in range(256):
             text, cuts = self.line_songs[rng.randrange(len(self.line_songs))]
-            example = line_example(text, cuts[rng.randrange(len(cuts))], self.tokenizer, context, max_targets)
+            example = line_example(text, cuts[rng.randrange(len(cuts))], self.tokenizer, context, max_targets,
+                                   stop_at_line=self.stop_at_line)
             if example is not None:
                 return example
         raise ValueError("No line prompt fits this context.")
