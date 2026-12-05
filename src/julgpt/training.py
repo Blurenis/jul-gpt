@@ -15,7 +15,7 @@ from filelock import FileLock
 
 from .model import GPT, GPTConfig, summed_nll
 from .tokenization import Tokenizer, file_hash
-from .windows import SongIndex, fixed_probe, padded_batch, score_songs, training_batches
+from .windows import LineContinuationIndex, SongIndex, fixed_probe, padded_batch, score_songs, training_batches
 
 
 @dataclass(frozen=True)
@@ -35,6 +35,7 @@ class TrainConfig:
     cpu_threads: int = 4
     prefix_probability: float = 0.0
     prefix_seed: int = 55321
+    objective: str = "uniform"
 
     def __post_init__(self):
         counts = (self.steps, self.batch_size, self.accumulate, self.eval_every,
@@ -45,6 +46,10 @@ class TrainConfig:
             raise ValueError("Invalid optimizer configuration.")
         if not 0 <= self.prefix_probability <= 1 or type(self.prefix_seed) is not int:
             raise ValueError("Check prefix probability in [0, 1] and integer seed.")
+        if self.objective not in {"uniform", "line_continuation"}:
+            raise ValueError("Unknown training objective.")
+        if self.objective == "line_continuation" and self.prefix_probability:
+            raise ValueError("Line prompts and forced song beginnings are separate modes.")
         if self.schedule not in {"cosine", "constant"}:
             raise ValueError("Schedule must be cosine or constant.")
 
@@ -210,6 +215,9 @@ def _train(*, stage: str, data, tokenizer_path, config_path, out, seed: int,
             fit.get("source_sha256") != manifest["splits"][fit_split]["sha256"]):
         raise ValueError("Tokenizer provenance differs from the prepared dataset.")
     architecture, config = training_config(Path(config_path), stage, tokenizer.vocab_size)
+    if config.objective == "line_continuation":
+        if stage not in {"artist", "finetune"} or (data / "target_test.jsonl").exists():
+            raise ValueError("Line continuation requires artist train/validation only, with no test present.")
     if device_name == "auto":
         device_name = "cuda" if torch.cuda.is_available() else "cpu"
     device = torch.device(device_name)
@@ -240,6 +248,8 @@ def _train(*, stage: str, data, tokenizer_path, config_path, out, seed: int,
     optimizer = new_optimizer(model, config)
     scaler = torch.amp.GradScaler("cuda", enabled=dtype == torch.float16)
     recorded_config = asdict(config)
+    if config.objective == "uniform":
+        recorded_config.pop("objective")  # preserve old uniform checkpoint compatibility
     if not config.prefix_probability:
         # Keep resume compatible with existing uniform checkpoints.
         for key in ("prefix_probability", "prefix_seed"):
@@ -258,10 +268,14 @@ def _train(*, stage: str, data, tokenizer_path, config_path, out, seed: int,
     )
     val_songs = fixed_probe(data / f"{val_split}.jsonl", config.validation_songs,
                             manifest["splits"][val_split]["sha256"])
-    index = SongIndex(data / f"{train_split}.jsonl", tokenizer, train_fraction,
-                      subset_seed, manifest["splits"][train_split]["sha256"],
-                      prefix_probability=config.prefix_probability, prefix_seed=config.prefix_seed)
-    metadata["training_songs"] = len(index.offsets)
+    index_args = (data / f"{train_split}.jsonl", tokenizer, train_fraction,
+                  subset_seed, manifest["splits"][train_split]["sha256"])
+    if config.objective == "line_continuation":
+        index = LineContinuationIndex(*index_args)
+        metadata["training_songs"] = len(index.line_songs)
+    else:
+        index = SongIndex(*index_args, prefix_probability=config.prefix_probability, prefix_seed=config.prefix_seed)
+        metadata["training_songs"] = len(index.offsets)
     state = dict(step=0, best_step=0, history=[], dense_positions=0, elapsed_seconds=0.0,
                  update_seconds=0.0, bad_intervals=0, peak_cuda_allocated_bytes=0)
     try:
