@@ -19,6 +19,19 @@ Les fractions sont un jugement interne sur les mêmes 12 amorces inventées, pas
 - À trajectoire identique, la validation JuL seul progresse de 2,737 à 2,396 BPB entre 400 et 1 600 mises à jour. Les collisions de sorties diminuent, mais le gain numérique ne suffit pas à obtenir des suites convaincantes.
 - Forcer régulièrement une fenêtre du vrai début d’une chanson améliore peu la validation à 1 600 mises à jour. Ni le filtrage des mots ni un reclassement simple n’ont résolu la cohérence dans nos premiers essais.
 
+## Reproduire le biais de début du morceau
+
+Après [préparation des fichiers et du tokenizer](../docs/reproduce.md), utiliser le réglage
+`prefix_probability: 0.25` de `configs/quality-prefix.yaml` (phase artiste seulement).
+Le tirage du début est indépendant du tirage uniforme et son état suit les checkpoints lors d’une reprise.
+La config historique publiée sans ces paramètres échantillonnait uniformément et ne reproduisait pas l’essai local.
+Vérifié sur le corpus réel : après les 400 premières mises à jour, les pertes train et validation
+coïncident exactement avec l’essai local historique sur CPU (hors chronométrage).
+
+```bash
+python scripts/train_gpt.py --stage artist --data data/train-only --tokenizer runs/tokenizers/byte_bpe.json --config configs/quality-prefix.yaml --seed 11 --device cpu --out runs/quality-prefix
+```
+
 ## Reproduire le dernier essai
 
 Créer `data/train-only` et le tokenizer en suivant [l’exécution du pilote](../docs/reproduce.md), puis lancer :

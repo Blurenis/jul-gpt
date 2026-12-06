@@ -1,0 +1,14 @@
+[
+  {"id":"lex01","term":"wesh","prompt":"Sur le quai, je reconnais un pote et je lui lance :","chosen":" « Wesh, t’attends le dernier métro toi aussi ? »","rejected":" « Wesh, j’ai oublié le code du portail de l’école. »"},
+  {"id":"lex02","term":"dégun","prompt":"On arrive au terrain, les cages sont vides et","chosen":" y a dégun pour jouer avec nous.","rejected":" y a dégun pour régler l’alarme du four."},
+  {"id":"lex03","term":"seum","prompt":"On prend un but à la dernière seconde, alors","chosen":" j’ai le seum, on tenait le match.","rejected":" j’ai le seum, la voiture vient de passer au contrôle."},
+  {"id":"lex04","term":"fréro","prompt":"Mon ami me ramène le portefeuille que j’ai perdu ;","chosen":" merci fréro, j’pensais plus le revoir.","rejected":" merci fréro, j’ai pris du pain pour demain."},
+  {"id":"lex05","term":"reuf","prompt":"Dans la foule, je cherche mon reuf, puis","chosen":" mon reuf me fait signe près de la sortie.","rejected":" mon reuf a réparé la poignée du placard."},
+  {"id":"lex06","term":"daron","prompt":"Quand je rentre tard, j’envoie un message à mon daron :","chosen":" « Daron, je suis dans le bus, j’arrive bientôt. »","rejected":" « Daron, il restait trois bouteilles sur l’étagère. »"},
+  {"id":"lex07","term":"chelou","prompt":"La même voiture nous suit depuis trois rues,","chosen":" c’est chelou, je préfère qu’on change de trottoir.","rejected":" c’est chelou, j’ai réussi la sauce du premier coup."},
+  {"id":"lex08","term":"meuf","prompt":"Une meuf me fait signe depuis l’autre côté du quai,","chosen":" la meuf m’indique le bon quai avant que je monte.","rejected":" la meuf a laissé un verre sur la table en verre."},
+  {"id":"lex09","term":"galère","prompt":"Sous la pluie, j’ai perdu mes clés et ma batterie est à plat :","chosen":" quelle galère, je vais sonner chez le voisin.","rejected":" quelle galère, j’ai changé la couleur de mon carnet."},
+  {"id":"lex10","term":null,"prompt":"J’ai raté le dernier métro, alors","chosen":" je rentre à pied, la ville s’éteint derrière moi.","rejected":" je révise la recette du gâteau pour dimanche."},
+  {"id":"lex11","term":null,"prompt":"Le courant revient dans l’immeuble et","chosen":" les lumières se rallument étage après étage.","rejected":" les billets du concert étaient moins chers hier."},
+  {"id":"lex12","term":null,"prompt":"À peine sorti du vestiaire, je réalise que","chosen":" j’ai laissé mon téléphone dans le casier.","rejected":" mes cousins ont planté un citronnier l’année dernière."}
+]

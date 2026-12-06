@@ -1,0 +1,10 @@
+{
+  "version": "bpe-argot-v1",
+  "generation_seeds": [137, 269],
+  "prompts": [
+    {"id": "A01", "type": "argot", "prefix": "Wesh, j’ai raté le dernier bus, alors"},
+    {"id": "A02", "type": "argot", "prefix": "Y avait dégun devant le stade, pourtant"},
+    {"id": "A03", "type": "argot", "prefix": "Mon reuf a perdu ses clés et"},
+    {"id": "A04", "type": "argot", "prefix": "C’est chelou, mon téléphone sonne mais"}
+  ]
+}

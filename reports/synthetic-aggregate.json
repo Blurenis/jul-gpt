@@ -1,0 +1,148 @@
+{
+  "test_used": false,
+  "train_rows": 40,
+  "parent_sha256": "6a958affa65f984291d80cea26f68ccd2a71ccd54abaf1c7e9504856957d917e",
+  "training_file_sha256": "22db52d586f221a2cbcbd647b3af8dce2e63f4dadd8c38541b9c9a9b77332b52",
+  "decode": {
+    "temperature": 0.9,
+    "top_p": 0.95,
+    "max_new_tokens": 32
+  },
+  "arms": {
+    "control": {
+      "training": {
+        "targets": {
+          "real": 102400
+        },
+        "dense_positions": 297635,
+        "seconds": 46.365476736999995,
+        "history": [
+          {
+            "step": 25,
+            "nats_per_target": 3.988796964287758
+          },
+          {
+            "step": 50,
+            "nats_per_target": 4.0045537650585175
+          },
+          {
+            "step": 75,
+            "nats_per_target": 3.8749746829271317
+          },
+          {
+            "step": 100,
+            "nats_per_target": 3.9942903742194176
+          }
+        ]
+      },
+      "validation": {
+        "songs": 79,
+        "nll_nats": 559808.2070322223,
+        "tokens": 113458,
+        "utf8_bytes": 276304,
+        "token_cross_entropy": 4.934056717307041,
+        "token_perplexity": 138.94201909662883,
+        "bits_per_byte": 2.922985277572273,
+        "lossless": true,
+        "unk_tokens": 0
+      },
+      "generation": {
+        "historical": {
+          "outputs": 24,
+          "flagged": 1,
+          "empty": 3,
+          "identical_pairs": 4,
+          "median_seconds": 0.021609980500045367,
+          "readable_and_on_topic": 0
+        },
+        "slang": {
+          "outputs": 8,
+          "flagged": 0,
+          "empty": 0,
+          "identical_pairs": 2,
+          "median_seconds": 0.01851753299996517,
+          "readable_and_on_topic": 0
+        },
+        "fresh": {
+          "outputs": 16,
+          "flagged": 0,
+          "empty": 1,
+          "identical_pairs": 1,
+          "median_seconds": 0.0352200469999957,
+          "readable_and_on_topic": 0
+        }
+      }
+    },
+    "mixed": {
+      "training": {
+        "targets": {
+          "courant": 6400,
+          "argot": 6400,
+          "real": 89600
+        },
+        "dense_positions": 315792,
+        "seconds": 48.98118990499995,
+        "history": [
+          {
+            "step": 25,
+            "nats_per_target": 4.058712989091873
+          },
+          {
+            "step": 50,
+            "nats_per_target": 3.871705040335655
+          },
+          {
+            "step": 75,
+            "nats_per_target": 4.102530315518379
+          },
+          {
+            "step": 100,
+            "nats_per_target": 3.9939295649528503
+          }
+        ]
+      },
+      "validation": {
+        "songs": 79,
+        "nll_nats": 560559.9348136969,
+        "tokens": 113458,
+        "utf8_bytes": 276304,
+        "token_cross_entropy": 4.940682321332096,
+        "token_perplexity": 139.86565032615778,
+        "bits_per_byte": 2.9269103526433247,
+        "lossless": true,
+        "unk_tokens": 0
+      },
+      "generation": {
+        "historical": {
+          "outputs": 24,
+          "flagged": 0,
+          "empty": 4,
+          "identical_pairs": 2,
+          "median_seconds": 0.032762005000051886,
+          "readable_and_on_topic": 0
+        },
+        "slang": {
+          "outputs": 8,
+          "flagged": 0,
+          "empty": 0,
+          "identical_pairs": 0,
+          "median_seconds": 0.028661492500020813,
+          "readable_and_on_topic": 0
+        },
+        "fresh": {
+          "outputs": 16,
+          "flagged": 0,
+          "empty": 0,
+          "identical_pairs": 1,
+          "median_seconds": 0.04317073650003067,
+          "readable_and_on_topic": 0
+        }
+      }
+    }
+  },
+  "review": {
+    "method": "single blinded internal reading",
+    "criterion": "readable and on topic",
+    "samples": 96
+  }
+}

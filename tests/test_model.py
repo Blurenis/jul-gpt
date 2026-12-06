@@ -111,9 +111,34 @@ def test_windows_are_song_local_and_budget_is_exact(mini_data):
         index.close()
 
 
-def test_interrupted_training_resume_and_transfer(mini_data, monkeypatch):
+def test_prefix_override_does_not_change_base_rng_draws(mini_data):
     data, tokpath = mini_data
-    kw = dict(data=data, tokenizer_path=tokpath, config_path=ROOT / "configs/smoke.yaml",
+    path = data / "target_train.jsonl"
+    tokenizer = Tokenizer.load(tokpath)
+    args = (path, tokenizer, 1.0, 42, file_hash(path))
+    uniform = SongIndex(*args)
+    prefix = SongIndex(*args, prefix_probability=1.0)
+    a, b = random.Random(12), random.Random(12)
+    try:
+        regular = [uniform.window(a, 3) for _ in range(20)]
+        forced = [prefix.window(b, 3) for _ in range(20)]
+        assert a.getstate() == b.getstate()
+        assert any(w[0] != tokenizer.bos_id for w in regular)
+        assert all(w[0] == tokenizer.bos_id for w in forced)
+    finally:
+        uniform.close()
+        prefix.close()
+
+
+@pytest.mark.parametrize("prefix_probability", [0.0, 0.25])
+def test_interrupted_training_resume_and_transfer(mini_data, monkeypatch, prefix_probability):
+    data, tokpath = mini_data
+    path = data / "resume-config.yaml"
+    import yaml
+    settings = yaml.safe_load((ROOT / "configs/smoke.yaml").read_text(encoding="utf-8"))
+    settings["training"]["prefix_probability"] = prefix_probability
+    path.write_text(yaml.safe_dump(settings), encoding="utf-8")
+    kw = dict(data=data, tokenizer_path=tokpath, config_path=path,
               seed=11, device_name="cpu")
     original = training.atomic_checkpoint
     complete = data / "complete"
@@ -144,3 +169,92 @@ def test_interrupted_training_resume_and_transfer(mini_data, monkeypatch):
     tokpath.write_text(tokpath.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="Tokenizer differs"):
         training.load_model(complete / "last.pt", tokpath)
+
+
+def test_line_objective_masks_prefix_and_matches_label_budget(tmp_path):
+    from julgpt.windows import LineContinuationIndex, line_cuts, line_example
+    text = "Un carnet bleu repose sur une vieille chaise.\nLe jour se lève et la rue reprend vie."
+    tok = Tokenizer.fit("char", [text])
+    expected_prefix = "Un carnet bleu"
+    expected_tail = " repose"
+    start, boundary = next(line_cuts(text))
+    assert text[start:boundary] == expected_prefix
+    xs, ys = line_example(text, (start, boundary), tok, 64, len(expected_tail))
+    assert xs == [tok.bos_id, *tok.encode(expected_prefix), *tok.encode(expected_tail[:-1])]
+    assert ys == [-100] * len(expected_prefix) + tok.encode(expected_tail)
+    path = tmp_path / "local.jsonl"
+    path.write_text(json.dumps({"id": "1", "group": "g1", "text": text}), encoding="utf-8")
+    index = LineContinuationIndex(path, tok, 1, 42, file_hash(path))
+    try:
+        batches = list(training_batches(index, random.Random(42), 64, 3, 2))
+        assert sum(y != -100 for batch in batches for _, labels in batch for y in labels) == 384
+        assert all(xs[0] == tok.bos_id and ys[0] == -100 for batch in batches for xs, ys in batch)
+        assert all(len(xs) == len(ys) <= 64 for batch in batches for xs, ys in batch)
+    finally:
+        index.close()
+
+
+def test_line_objective_resume_is_deterministic(mini_data, monkeypatch):
+    import yaml
+    data, tokpath = mini_data
+    path = data / "target_train.jsonl"
+    row = {"id": "l1", "group": "g1", "text": "un joli petit chat marche sur la route"}
+    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    manifest_path = data / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["splits"]["target_train"]["sha256"] = file_hash(path)
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    fit_split(data, "target_train", "char", 128).save(tokpath)
+    cfg = yaml.safe_load((ROOT / "configs/smoke.yaml").read_text(encoding="utf-8"))
+    cfg["phases"]["artist"]["objective"] = "line_continuation"
+    config_path = data / "line.yaml"
+    config_path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    opts = dict(stage="artist", data=data, tokenizer_path=tokpath, config_path=config_path,
+                seed=11, device_name="cpu")
+    full, interrupted = data / "full", data / "interrupted"
+    expected = training.train(out=full, **opts)
+    original = training.atomic_checkpoint
+
+    def stop_after_first(path, state):
+        original(path, state)
+        if path.name == "last.pt" and state["progress"]["step"] == 1:
+            raise RuntimeError("interrupt once")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(training, "atomic_checkpoint", stop_after_first)
+        with pytest.raises(RuntimeError, match="interrupt once"):
+            training.train(out=interrupted, **opts)
+    actual = training.train(out=interrupted, resume=True, **opts)
+    assert expected["supervised_tokens"] == actual["supervised_tokens"] == 64
+    a, _ = training.load_model(full / "last.pt", tokpath)
+    b, _ = training.load_model(interrupted / "last.pt", tokpath)
+    for left, right in zip(a.parameters(), b.parameters()):
+        torch.testing.assert_close(left, right, rtol=0, atol=0)
+
+
+def test_line_stop_labels_actual_boundary_and_does_not_invent_eos():
+    from julgpt.windows import line_cuts, line_example
+    text = "Un carnet bleu repose sur une table. \r\nAutre ligne à ne pas superviser."
+    tok = Tokenizer.fit("char", [text])
+    cut = next(line_cuts(text))
+    head = tok.encode("Un carnet bleu")
+    tail = tok.encode(" repose sur une table.")
+    x, y = line_example(text, cut, tok, 64, 64, stop_at_line=True)
+    assert x == [tok.bos_id, *head, *tail]
+    assert y == [-100] * len(head) + tail + [tok.eos_id]
+    _, y = line_example(text, cut, tok, 64, 4, stop_at_line=True)
+    assert y == [-100] * len(head) + tail[:4]
+    _, y = line_example(text, cut, tok, len(head) + 4, 64, stop_at_line=True)
+    assert y == [-100] * len(head) + tail[:4]
+
+
+def test_generation_telemetry_separates_eos_from_hitting_the_limit():
+    tokenizer = Tokenizer.fit("char", ["abcd"])
+    model = small_model(tokenizer.vocab_size)
+    for p in model.parameters():
+        p.data.zero_()
+    stats = {}
+    assert generate(model, tokenizer, "a", max_new_tokens=4, greedy=True, telemetry=stats) == ""
+    assert stats == {"generated_tokens": 0, "stop_reason": "eos"}
+    assert generate(model, tokenizer, "a", max_new_tokens=0, greedy=True, telemetry=stats) == ""
+    assert stats == {"generated_tokens": 0, "stop_reason": "limit"}

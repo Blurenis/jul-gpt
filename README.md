@@ -9,7 +9,7 @@ Projet NLP : est-ce que pré-entraîner un petit GPT sur du rap francophone puis
 | Voir le résultat, les intervalles et les limites | [Rapport du pilote](reports/pilot/resultats.md) |
 | Explorer les résultats par graine et les 72 relevés d’entraînement, sans poids | [Tableau interactif hors ligne](reports/pilot/explorateur.html), à ouvrir dans un navigateur après clonage ou téléchargement du fichier |
 | Tester une amorce, les cinq prochains symboles et une suite | [Démo locale](app/README.md) |
-| Comprendre les erreurs de continuation et la suite du projet | [Diagnostic qualité](reports/continuation.md) · [Protocole Marseille](reports/marseille.md) |
+| Comprendre les erreurs de continuation et la suite du projet | [Carnet des expériences](reports/experiments.md) |
 | Reproduire les données, l’entraînement et l’évaluation | [Données et split](docs/data.md) · [Exécution du pilote](docs/reproduce.md) |
 
 ## Méthodes et livrables

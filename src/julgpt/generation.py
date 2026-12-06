@@ -12,6 +12,7 @@ def generate(
     model: GPT, tokenizer, prompt: str = "", *, max_new_tokens: int = 80,
     temperature: float = 1.0, top_k: int = 0, top_p: float = 1.0,
     repetition_penalty: float = 1.0, greedy: bool = False, seed: int = 11,
+    telemetry: dict | None = None,
 ) -> str:
     """Return decoded continuation only. EOS is a stop decision and is never rendered."""
     if max_new_tokens < 0 or top_k < 0 or not math.isfinite(temperature) or temperature <= 0:
@@ -22,6 +23,7 @@ def generate(
     rng = torch.Generator(device=device).manual_seed(seed)
     history = [tokenizer.bos_id, *tokenizer.encode(prompt)]
     continuation = []
+    stop_reason = "limit"
     model.eval()
     for _ in range(max_new_tokens):
         visible = history[-model.config.context_length:]
@@ -46,7 +48,10 @@ def generate(
                 logits = torch.full_like(logits, -float("inf")).scatter_(0, indices, values)
             token = int(torch.multinomial(logits.softmax(dim=0), 1, generator=rng))
         if token == tokenizer.eos_id:
+            stop_reason = "eos"
             break
         continuation.append(token)
         history.append(token)
+    if telemetry is not None:
+        telemetry.update(stop_reason=stop_reason, generated_tokens=len(continuation))
     return tokenizer.decode(continuation)

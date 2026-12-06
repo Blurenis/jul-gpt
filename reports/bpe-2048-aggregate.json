@@ -1,0 +1,112 @@
+{
+  "test_used": false,
+  "decode": {
+    "temperature": 0.9,
+    "top_p": 0.95,
+    "max_new_tokens": 32
+  },
+  "prompt_sha256": {
+    "historical": "f5667a0cbacca7f999a6d3973c34e3ac274cb221b4160327f340048f3203f54b",
+    "slang": "113da45eebb177c925d183943ea693af82a312e54d43b86dcd1fbf7b344b2bc1"
+  },
+  "delta_bpb_2048_minus_1024": {
+    "delta_bpb": -0.10652609515990809,
+    "ci95_low": -0.1142507950866636,
+    "ci95_high": -0.09837672726053215,
+    "draws": 5000,
+    "bootstrap_seed": 407,
+    "paired_seeds": 1,
+    "songs": 79
+  },
+  "arms": {
+    "1024": {
+      "parameters": 3454464,
+      "validation": {
+        "songs": 79,
+        "nll_nats": 480229.81681728363,
+        "tokens": 113458,
+        "utf8_bytes": 276304,
+        "token_cross_entropy": 4.232665980515113,
+        "token_perplexity": 68.9006753952502,
+        "bits_per_byte": 2.5074742863270543,
+        "lossless": true,
+        "unk_tokens": 0
+      },
+      "generation": {
+        "historical": {
+          "outputs": 24,
+          "flagged": 0,
+          "empty": 0,
+          "median_output_utf8_bytes": 78.0,
+          "median_output_tokens": 32.0,
+          "median_seconds_generation": 0.1219044045000004,
+          "readable_and_on_topic": 0,
+          "exact_identical_pairs": 1
+        },
+        "slang": {
+          "outputs": 8,
+          "flagged": 0,
+          "empty": 0,
+          "median_output_utf8_bytes": 75.0,
+          "median_output_tokens": 32.0,
+          "median_seconds_generation": 0.10362345249998839,
+          "readable_and_on_topic": 0,
+          "exact_identical_pairs": 0
+        }
+      },
+      "training_cost": {
+        "supervised_tokens": 819200,
+        "dense_positions": 819980,
+        "update_seconds": 145.45073174999993,
+        "elapsed_seconds": 160.54772417700008
+      }
+    },
+    "2048": {
+      "parameters": 3716608,
+      "validation": {
+        "songs": 79,
+        "nll_nats": 459828.0095310211,
+        "tokens": 100196,
+        "utf8_bytes": 276304,
+        "token_cross_entropy": 4.58928509652103,
+        "token_perplexity": 98.42404131477811,
+        "bits_per_byte": 2.400948191167146,
+        "lossless": true,
+        "unk_tokens": 0
+      },
+      "generation": {
+        "historical": {
+          "outputs": 24,
+          "flagged": 0,
+          "empty": 0,
+          "median_output_utf8_bytes": 88.0,
+          "median_output_tokens": 32.0,
+          "median_seconds_generation": 0.1250388079999709,
+          "readable_and_on_topic": 0,
+          "exact_identical_pairs": 0
+        },
+        "slang": {
+          "outputs": 8,
+          "flagged": 0,
+          "empty": 0,
+          "median_output_utf8_bytes": 91.5,
+          "median_output_tokens": 32.0,
+          "median_seconds_generation": 0.14007917849997398,
+          "readable_and_on_topic": 0,
+          "exact_identical_pairs": 0
+        }
+      },
+      "training_cost": {
+        "supervised_tokens": 819200,
+        "dense_positions": 820544,
+        "update_seconds": 149.75788229999978,
+        "elapsed_seconds": 163.488247158
+      }
+    }
+  },
+  "review": {
+    "method": "single blinded internal reading",
+    "criterion": "readable and on topic",
+    "samples": 64
+  }
+}
