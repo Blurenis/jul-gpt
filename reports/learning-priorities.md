@@ -17,7 +17,8 @@ la forme rap séparément de la fluidité. Ne jamais ajuster sur le test officie
    2 048 appris sur JuL train uniquement. Un vocabulaire plus grand change aussi
    la matrice de mots et le nombre d’octets vus par token ; séparer le diagnostic
    de segmentation de l’ablation de génération et documenter budget, octets et
-   coût. Ne pas épingler mécaniquement des mots rares.
+   coût. Ne pas épingler mécaniquement des mots rares. Voir le [test apparié
+   de génération BPE 1 024 / 2 048](bpe-2048.md).
 3. **Entraînement supervisé sur exemple synthétique**, et seulement ensuite
    préférences ou renforcement si une mesure fiable existe. Paires inventées
    dans des situations variées, avec et sans argot et sans reprendre de paroles.
