@@ -1,0 +1,13 @@
+{
+  "generation_seeds": [137, 269],
+  "prompts": [
+    {"id":"S01","prefix":"J’ai trouvé un badge inconnu dans le sable, alors"},
+    {"id":"S02","prefix":"Le gardien siffle deux fois dans le parking et"},
+    {"id":"S03","prefix":"La lumière du phare tourne au loin, mais"},
+    {"id":"S04","prefix":"Je veux traverser la rivière, pourtant"},
+    {"id":"S05","prefix":"Wesh, j’ai accroché mon écharpe au grillage, alors"},
+    {"id":"S06","prefix":"J’ai le seum, j’ai oublié mon passeport ;"},
+    {"id":"S07","prefix":"Le vendeur me dit qu’il y a dégun pour garder le stand, alors"},
+    {"id":"S08","prefix":"Mon fréro me fixe avec son gant de boxe troué, puis"}
+  ]
+}
