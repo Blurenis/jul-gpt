@@ -14,6 +14,7 @@ test officiel. Ils ne changent ni la configuration officielle ni la démo.
 | Apprendre une fin de ligne | Le modèle s'arrête, sans progrès de cohérence | [Fin de ligne](line-stop.md) |
 | BPE 2 048 | Moins de fragments, meilleure prédiction, pas de meilleure suite | [BPE](bpe-2048.md) |
 | Suites inventées supervisées | 12,5 % de synthétique : pas de gain sur les suites ; aucun renforcement | [Synthétique](synthetic-continuation.md) |
+| Taille et budget sur GPU | 5 000 pas : S 2,206, M 1,950, L 1,789 bits/octet en validation ; le pilote était sous-entraîné, L commence à sur-apprendre | [Taille et budget](size-budget.md) |
 
 Les [priorités d'apprentissage](learning-priorities.md) distinguent
 génération, préférences et scoreur bidirectionnel. Les commandes et
