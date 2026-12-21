@@ -16,6 +16,7 @@ test officiel. Ils ne changent ni la configuration officielle ni la démo.
 | Suites inventées supervisées | 12,5 % de synthétique : pas de gain sur les suites ; aucun renforcement | [Synthétique](synthetic-continuation.md) |
 | Taille et budget sur GPU | 5 000 pas : S 2,206, M 1,950, L 1,789 bits/octet en validation ; le pilote était sous-entraîné, L commence à sur-apprendre | [Taille et budget](size-budget.md) |
 | Rap FR puis JuL sur GPU (L) | Un passage sur le rap FR puis affinage : 1,325 bit/octet contre 1,747 pour le meilleur JuL seul ; une graine, intervalle à calculer | [Transfert](transfer.md) |
+| Transfert L sur le test officiel | n-gramme 2,114 ; JuL seul 1,800 ; rap FR puis JuL 1,384 (-0,416 contre JuL seul, IC 95 % [-0,464 ; -0,371]) ; l'affinage JuL dégrade de 0,031 la prédiction mais rapproche le style | [Test du transfert](test-transfer.md) |
 
 Les [priorités d'apprentissage](learning-priorities.md) distinguent
 génération, préférences et scoreur bidirectionnel. Les commandes et
