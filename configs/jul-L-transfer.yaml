@@ -1,0 +1,6 @@
+# Experience centrale : rap FR puis JuL contre JuL seul, modele L (11 M). Validation seulement.
+model: {context_length: 128, d_model: 384, n_heads: 6, n_layers: 6, dropout: 0.1, tie_weights: true}
+training: {batch_size: 8, accumulate: 1, learning_rate: 0.0003, warmup: 100, schedule: cosine, eval_every: 250, validation_songs: 79, patience: 4, amp: true}
+phases:
+  pretrain: {steps: 7000, batch_size: 128, learning_rate: 0.0006, warmup: 200}
+  artist: {steps: 5000}

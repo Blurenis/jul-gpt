@@ -1,0 +1,397 @@
+{
+  "genre_counts": [
+    [
+      "pop",
+      2138587
+    ],
+    [
+      "rap",
+      1724816
+    ],
+    [
+      "rock",
+      793220
+    ],
+    [
+      "rb",
+      196462
+    ],
+    [
+      "misc",
+      181455
+    ],
+    [
+      "country",
+      100316
+    ]
+  ],
+  "jul_language_and_tag": [
+    {
+      "count": 3,
+      "language": "(vide)",
+      "tag": "rap"
+    },
+    {
+      "count": 3,
+      "language": "en",
+      "tag": "rap"
+    },
+    {
+      "count": 3,
+      "language": "fr",
+      "tag": "misc"
+    },
+    {
+      "count": 2,
+      "language": "fr",
+      "tag": "pop"
+    },
+    {
+      "count": 787,
+      "language": "fr",
+      "tag": "rap"
+    }
+  ],
+  "jul_split": {
+    "test": 79,
+    "train": 629,
+    "validation": 79
+  },
+  "jul_train_text": {
+    "character_quantiles": {
+      "p00": 216.0,
+      "p10": 1767.2,
+      "p100": 46547.0,
+      "p50": 2933.0,
+      "p90": 5141.8,
+      "p99": 16931.3
+    },
+    "lexical_token_quantiles": {
+      "p00": 39.0,
+      "p10": 318.8,
+      "p100": 8709.0,
+      "p50": 521.0,
+      "p90": 963.4,
+      "p99": 3181.9
+    },
+    "rows": 629,
+    "rows_with_brackets": 602,
+    "top_words": [
+      [
+        "la",
+        10539
+      ],
+      [
+        "pas",
+        9582
+      ],
+      [
+        "les",
+        7614
+      ],
+      [
+        "le",
+        7007
+      ],
+      [
+        "tu",
+        6729
+      ],
+      [
+        "de",
+        5937
+      ],
+      [
+        "des",
+        5188
+      ],
+      [
+        "à",
+        5172
+      ],
+      [
+        "ça",
+        5148
+      ],
+      [
+        "on",
+        4786
+      ],
+      [
+        "je",
+        4652
+      ],
+      [
+        "dans",
+        4482
+      ]
+    ],
+    "unique_lexical_tokens": 23256
+  },
+  "near_pair_metadata_audit": [
+    {
+      "excluded_cross_artist": false,
+      "jaccard": 0.894495,
+      "jul_id": "3822846",
+      "jul_split": "train",
+      "source_id": "227915",
+      "source_split": "train",
+      "title_similarity": 0.611
+    },
+    {
+      "excluded_cross_artist": false,
+      "jaccard": 0.855799,
+      "jul_id": "3787126",
+      "jul_split": "train",
+      "source_id": "2320710",
+      "source_split": "train",
+      "title_similarity": 0.875
+    },
+    {
+      "excluded_cross_artist": false,
+      "jaccard": 0.455128,
+      "jul_id": "2461525",
+      "jul_split": "train",
+      "source_id": "2378960",
+      "source_split": "train",
+      "title_similarity": 0.143
+    },
+    {
+      "excluded_cross_artist": false,
+      "jaccard": 0.678788,
+      "jul_id": "3110146",
+      "jul_split": "validation",
+      "source_id": "2421568",
+      "source_split": "validation",
+      "title_similarity": 0.296
+    },
+    {
+      "excluded_cross_artist": false,
+      "jaccard": 0.750923,
+      "jul_id": "2870971",
+      "jul_split": "train",
+      "source_id": "2732475",
+      "source_split": "train",
+      "title_similarity": 0.381
+    },
+    {
+      "excluded_cross_artist": true,
+      "jaccard": 0.914365,
+      "jul_id": "2454708",
+      "jul_split": "validation",
+      "source_id": "2996482",
+      "source_split": "hors JuL",
+      "title_similarity": 0.308
+    },
+    {
+      "excluded_cross_artist": false,
+      "jaccard": 0.848708,
+      "jul_id": "2382528",
+      "jul_split": "train",
+      "source_id": "3048470",
+      "source_split": "hors JuL",
+      "title_similarity": 1.0
+    },
+    {
+      "excluded_cross_artist": false,
+      "jaccard": 0.735423,
+      "jul_id": "3128533",
+      "jul_split": "train",
+      "source_id": "3126568",
+      "source_split": "train",
+      "title_similarity": 0.721
+    },
+    {
+      "excluded_cross_artist": false,
+      "jaccard": 0.847091,
+      "jul_id": "6892382",
+      "jul_split": "train",
+      "source_id": "361911",
+      "source_split": "train",
+      "title_similarity": 0.32
+    },
+    {
+      "excluded_cross_artist": false,
+      "jaccard": 0.625335,
+      "jul_id": "5130226",
+      "jul_split": "train",
+      "source_id": "5026113",
+      "source_split": "train",
+      "title_similarity": 0.059
+    }
+  ],
+  "pretrain_text": {
+    "character_quantiles": {
+      "p00": 100.0,
+      "p10": 1251.0,
+      "p100": 64770.0,
+      "p50": 2427.0,
+      "p90": 3841.0,
+      "p99": 6264.4
+    },
+    "lexical_token_quantiles": {
+      "p00": 2.0,
+      "p10": 222.0,
+      "p100": 11158.0,
+      "p50": 430.0,
+      "p90": 679.0,
+      "p99": 1111.0
+    },
+    "rows": 111756,
+    "rows_with_brackets": 88481,
+    "top_words": [
+      [
+        "la",
+        1273482
+      ],
+      [
+        "de",
+        1083447
+      ],
+      [
+        "le",
+        977442
+      ],
+      [
+        "les",
+        896751
+      ],
+      [
+        "pas",
+        887085
+      ],
+      [
+        "je",
+        705501
+      ],
+      [
+        "dans",
+        677981
+      ],
+      [
+        "et",
+        626410
+      ],
+      [
+        "à",
+        598074
+      ],
+      [
+        "on",
+        583325
+      ],
+      [
+        "des",
+        560446
+      ],
+      [
+        "que",
+        559836
+      ]
+    ],
+    "unique_lexical_tokens": 482574
+  },
+  "pretraining_exclusions": {
+    "matched_holdout_lyrics": 1,
+    "test": 79,
+    "validation": 79
+  },
+  "source_counts": {
+    "eligible_disagree_cld3": 0,
+    "eligible_disagree_fasttext": 0,
+    "eligible_french_rap": 111915,
+    "eligible_missing_cld3": 0,
+    "eligible_missing_fasttext": 0,
+    "french_rap": 111915,
+    "jul_credited": 798,
+    "missing_artist": 0,
+    "missing_language": 226918,
+    "missing_lyrics": 1,
+    "missing_tag": 0,
+    "rows": 5134856
+  },
+  "top_french_rap_artists": [
+    [
+      "genius traductions franaises",
+      1356
+    ],
+    [
+      "jul",
+      787
+    ],
+    [
+      "rohff",
+      322
+    ],
+    [
+      "la fouine",
+      316
+    ],
+    [
+      "falcko",
+      312
+    ],
+    [
+      "disiz",
+      286
+    ],
+    [
+      "iam",
+      278
+    ],
+    [
+      "alkpote",
+      268
+    ],
+    [
+      "swift guad",
+      263
+    ],
+    [
+      "lim",
+      262
+    ]
+  ],
+  "top_languages": [
+    [
+      "en",
+      3374198
+    ],
+    [
+      "es",
+      275432
+    ],
+    [
+      "",
+      226918
+    ],
+    [
+      "fr",
+      189436
+    ],
+    [
+      "pt",
+      167947
+    ],
+    [
+      "ru",
+      166044
+    ],
+    [
+      "de",
+      160150
+    ],
+    [
+      "it",
+      118775
+    ],
+    [
+      "pl",
+      83862
+    ],
+    [
+      "tr",
+      44692
+    ]
+  ]
+}

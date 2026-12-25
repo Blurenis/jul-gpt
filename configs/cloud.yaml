@@ -1,0 +1,13 @@
+# Larger, still from scratch. Account for attention's quadratic context cost.
+model: {context_length: 384, d_model: 384, n_heads: 6, n_layers: 6, dropout: 0.1, tie_weights: true}
+training:
+  batch_size: 16
+  accumulate: 4
+  learning_rate: 0.00025
+  warmup: 50
+  eval_every: 100
+  validation_songs: 64
+  amp: true
+phases:
+  artist: {steps: 500}
+  pretrain: {steps: 2000}

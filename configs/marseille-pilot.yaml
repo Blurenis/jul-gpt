@@ -1,0 +1,15 @@
+# Exploratory validation-only comparison; do not use the official test.
+model: {context_length: 128, d_model: 128, n_heads: 4, n_layers: 3, dropout: 0.1, tie_weights: true}
+training:
+  batch_size: 8
+  accumulate: 1
+  learning_rate: 0.0003
+  schedule: cosine
+  eval_every: 100
+  validation_songs: 16
+  patience: 0
+  amp: false
+  cpu_threads: 4
+phases:
+  artist: {steps: 200, warmup: 15}
+  pretrain: {steps: 600, warmup: 30}

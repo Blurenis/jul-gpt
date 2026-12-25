@@ -1,0 +1,13 @@
+# Small local pilot. Increase steps only by registering a new experiment.
+model: {context_length: 64, d_model: 64, n_heads: 4, n_layers: 2, dropout: 0.1, tie_weights: true}
+training:
+  batch_size: 4
+  learning_rate: 0.0005
+  warmup: 5
+  eval_every: 25
+  validation_songs: 8
+  amp: false
+  cpu_threads: 4
+phases:
+  artist: {steps: 100}
+  pretrain: {steps: 100}

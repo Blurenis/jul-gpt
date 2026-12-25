@@ -1,0 +1,15 @@
+# Fixed before examining test scores. Pair seeds 11, 23 and 37 across all arms.
+model: {context_length: 128, d_model: 128, n_heads: 4, n_layers: 3, dropout: 0.1, tie_weights: true}
+training:
+  batch_size: 8
+  accumulate: 1
+  learning_rate: 0.0003
+  warmup: 10
+  schedule: cosine
+  eval_every: 50
+  validation_songs: 16
+  patience: 0
+  amp: true
+phases:
+  artist: {steps: 200}
+  pretrain: {steps: 200}

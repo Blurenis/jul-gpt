@@ -1,0 +1,13 @@
+# Suggested 256-wide, 4-block extended experiment for a consumer GPU.
+model: {context_length: 256, d_model: 256, n_heads: 4, n_layers: 4, dropout: 0.1, tie_weights: true}
+training:
+  batch_size: 8
+  accumulate: 2
+  learning_rate: 0.0003
+  warmup: 50
+  eval_every: 100
+  validation_songs: 48
+  amp: true
+phases:
+  artist: {steps: 500}
+  pretrain: {steps: 1500}

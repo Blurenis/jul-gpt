@@ -1,82 +1,25 @@
-# jul-gpt
+# Jul-GPT
 
-Testing different approaches to find which one works best at generating French rap lyrics in the style of Jul: n-gram baseline, GPT trained from scratch, pre-trained GPT fine-tuned.
+Projet NLP : est-ce que pré-entraîner un petit GPT sur du rap francophone puis l’affiner sur JuL aide davantage que d’entraîner le même GPT sur JuL seul ?
 
-NLP final project, aivancity PGE4 (2026-2027).
+**Dernier résultat sur le test officiel (79 titres) :** avec les modèles L, le n-gramme atteint 2,114 bits/octet, le GPT JuL-seul 1,800, le rap FR sans JuL 1,353 et le rap FR → JuL 1,384. Le transfert améliore la prédiction, mais ce test utilise une seule graine et des budgets d’entraînement différents ; il ne démontre ni un effet causal à budget égal ni une amélioration de la qualité des textes. [Rapport final et résultats détaillés](reports/test-transfer.md).
 
-## Problem statement
+**Résultat du pilote : à budget égal, aucun gain sur le test.** Le GPT JuL-seul obtient 2,906 bits/octet, contre 2,928 pour rap FR → JuL (plus bas = mieux). Le n-gramme atteint 2,114. La qualité des continuations est une question distincte.
 
-Can a small language model imitate the style of a single French rapper?
-Research question: **does pre-training on the whole French rap corpus improve the imitation of one artist, compared with training on that artist alone?**
-
-## Dataset
-
-- Source: [Genius Song Lyrics with language information](https://www.kaggle.com/datasets/carlosgdcj/genius-song-lyrics-with-language-information) (Kaggle).
-- We keep French rap songs (`tag == "rap"`, `language == "fr"`), then the songs of the target artist.
-- Lyrics are copyrighted: they are **never committed** to this repository. Run the download script instead (see below).
-
-## Approaches compared
-
-All approaches are evaluated on the same held-out songs.
-
-| # | Approach | Training data |
-|---|---|---|
-| 1 | Character n-gram language model (baseline) | Target artist |
-| 2 | GPT trained from scratch | Target artist only |
-| 3 | GPT trained from scratch, then fine-tuned | All French rap, then target artist |
-| 4 | Pre-trained GPT fine-tuned (optional) | Target artist |
-
-## Evaluation
-
-- Perplexity (bits per character) on unseen songs
-- Style imitation: score given by an artist classifier to the generated lyrics
-- Rhyme density and lexical diversity (distinct-n), compared with the real lyrics
-- Memorisation: share of generated lines copied verbatim from the training set
-- Blind human test: real vs generated verses
-- Limits and biases: offensive language, repetition, copyright
-
-## Results
-
-To be completed.
-
-## Repository structure
-
-```
-data/        download and filtering script (no lyrics committed)
-notebooks/   EDA and experiments, executed with outputs
-src/         preprocessing, models, training, evaluation
-app/         demo
-reports/     figures, results tables, slides (PDF)
-```
-
-## Installation
-
-```bash
-python -m venv .venv
-.venv\Scripts\activate        # Windows
-pip install -r requirements.txt
-```
-
-Kaggle credentials are needed to download the data: copy `.env.example` to `.env` and fill it, or place `kaggle.json` in `~/.kaggle/`.
-
-## Usage
-
-```bash
-python data/download.py       # download the dataset and keep French rap
-```
-
-Training, evaluation and demo commands: to be completed.
-
-## Team
-
-| Member | Role |
+| Pour… | Ouvrir |
 |---|---|
-| Jérémie Ondzaghe | To be defined |
-| Léo Merville | To be defined |
-| Chouhan | To be defined |
+| Voir le résultat, les intervalles et les limites | [Rapport du pilote](reports/pilot/resultats.md) |
+| Explorer les résultats par graine et les 72 relevés d’entraînement, sans poids | [Tableau interactif hors ligne](reports/pilot/explorateur.html), à ouvrir dans un navigateur après clonage ou téléchargement du fichier |
+| Tester une amorce, les cinq prochains symboles et une suite | [Démo locale](app/README.md) |
+| Comprendre les erreurs de continuation et la suite du projet | [Carnet des expériences](reports/experiments.md) |
+| Reproduire les données, l’entraînement et l’évaluation | [Données et split](docs/data.md) · [Exécution du pilote](docs/reproduce.md) |
 
-## Sources and credits
+## Méthodes et livrables
 
-- Andrej Karpathy, [nanoGPT](https://github.com/karpathy/nanoGPT) and the video "Let's build GPT: from scratch, in code, spelled out". Any code reused from these sources is marked in the code.
-- Malmi et al., *DopeLearning: A Computational Approach to Rap Lyrics Generation*, KDD 2016 (rhyme density).
-- Genius Song Lyrics dataset, Kaggle (link above).
+- [EDA exécutée](notebooks/01_eda.ipynb) et [EDA Study](notebooks/01_eda_study.ipynb) ; [split et exclusions](data/splits/).
+- [Protocole](reports/protocol.md), [architecture](reports/architecture.md), [évaluation](reports/evaluation.md) et [grille de lecture humaine](reports/human_evaluation.md).
+- [Soutenance](reports/defense.md), [organisation Git](docs/workflow.md) et [périmètre de publication](reports/data_rights.md).
+
+Les paroles, tokenizers entraînés, poids et continuations générées ne sont pas publiés. Le studio guidé facultatif utilise un modèle externe et ne fait pas partie du résultat scientifique du projet.
+
+Équipe : Jérémie Ondzaghe, Léo Merville et Prathmesh Singh Chouhan.

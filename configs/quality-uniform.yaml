@@ -1,0 +1,15 @@
+model: {context_length: 128, d_model: 128, n_heads: 4, n_layers: 3, dropout: 0.1, tie_weights: true}
+training:
+  batch_size: 8
+  accumulate: 1
+  learning_rate: 0.0003
+  warmup: 10
+  schedule: constant
+  eval_every: 400
+  validation_songs: 79
+  patience: 0
+  amp: false
+  cpu_threads: 4
+phases:
+  artist: {steps: 1600}
+  pretrain: {steps: 1600}

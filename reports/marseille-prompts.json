@@ -1,0 +1,18 @@
+{
+  "version": "marseille-pilot-v1",
+  "generation_seeds": [137, 269],
+  "prompts": [
+    {"id": "F01", "type": "francais_courant", "prefix": "À la fermeture de la boulangerie,"},
+    {"id": "F02", "type": "francais_courant", "prefix": "J’ai laissé mon casque dans le train,"},
+    {"id": "F03", "type": "francais_courant", "prefix": "On a raté le dernier ferry."},
+    {"id": "F04", "type": "francais_courant", "prefix": "La porte du gymnase s’ouvre et"},
+    {"id": "F05", "type": "francais_courant", "prefix": "Du troisième étage, je vois"},
+    {"id": "F06", "type": "francais_courant", "prefix": "Mon frère a oublié les clés, alors"},
+    {"id": "R01", "type": "entree_rap", "prefix": "Le moteur tousse, la rue s’éveille,"},
+    {"id": "R02", "type": "entree_rap", "prefix": "J’compte les pas, j’ai perdu l’heure,"},
+    {"id": "R03", "type": "entree_rap", "prefix": "J’ai rangé mes doutes au fond du sac."},
+    {"id": "R04", "type": "entree_rap", "prefix": "La pluie tape en rythme sur le toit,"},
+    {"id": "R05", "type": "entree_rap", "prefix": "Semelles usées, j’avance encore,"},
+    {"id": "R06", "type": "entree_rap", "prefix": "Mon carnet se froisse au fond du bus,"}
+  ]
+}

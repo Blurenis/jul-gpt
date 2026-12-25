@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jul-GPT · Atelier de prédiction</title>
+<style>
+:root{color-scheme:dark;--bg:#11141d;--panel:#1a2030;--ink:#f2f4ff;--muted:#b5c3dd;--lime:#d8f780;--line:#45516a;--blue:#88b9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(72rem,100%);margin:auto;padding:clamp(1rem,4vw,3rem)}header{max-width:52rem}
+.kicker{color:var(--lime);font-weight:700;letter-spacing:.13em;text-transform:uppercase;font-size:.8rem;margin:0}
+h1{font-size:clamp(2rem,7vw,4.7rem);line-height:1.04;margin:.4rem 0 1rem;letter-spacing:-.045em}
+p{margin:.5rem 0;color:var(--muted)}form{margin:1.4rem 0;display:grid;gap:.8rem}
+textarea,select,button{font:inherit;border:1px solid var(--line);border-radius:.7rem;padding:.65rem .85rem;color:var(--ink);background:var(--panel)}
+textarea{min-height:5rem;resize:vertical}button{cursor:pointer}button[type=submit]{background:var(--lime);color:#15200a;font-weight:700;border-color:transparent}
+button:disabled{opacity:.55;cursor:wait}.row,.presets{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:1rem}
+article{background:var(--panel);padding:1.1rem;border-radius:1rem;border:1px solid var(--line);min-width:0}
+h2{font-size:1.15rem;margin:0}h3{margin:1.1rem 0 .45rem;font-size:1rem}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;min-height:5rem;color:var(--lime);font:inherit}
+ol{list-style:none;padding:0;margin:0;display:grid;gap:.55rem}li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.22rem .5rem}
+meter{width:100%;height:.65rem;grid-column:1/-1}.token{overflow-wrap:anywhere}.meta{font-size:.875rem}
+[role=alert]{color:#ffb6b6}details{margin-top:1.3rem}summary{cursor:pointer}
+</style>
+<main>
+<header><p class="kicker">Jul-GPT / démo locale</p><h1>Quel sera le prochain token&nbsp;?</h1>
+<p>Donne la même amorce à trois modèles et compare ce qu’ils prédisent avant de voir la suite générée.</p><!-- optional studio --></header>
+<form id="predict">
+<label for="prompt">Ton amorce</label><textarea id="prompt" maxlength="160" required>Le tram traverse la ville</textarea>
+<div class="presets" aria-label="Amorces d’exemple">
+<button type="button" data-preset="Le tram traverse la ville">Le tram</button>
+<button type="button" data-preset="Au bout du quai, je regarde">Le quai</button>
+<button type="button" data-preset="Je repars sous la pluie">La pluie</button></div>
+<div class="row"><label for="seed">Tirage</label><select id="seed"><option value="101">101</option><option value="202">202</option></select>
+<label for="temperature">Température</label><select id="temperature"><option value=".6">0,6</option><option value=".9" selected>0,9</option><option value="1.2">1,2</option></select>
+<button type="submit">Comparer les trois modèles</button></div>
+</form>
+<p id="status" role="status" aria-live="polite">Les cartes s’affichent après une prédiction.</p>
+<p id="error" role="alert"></p>
+<section class="results" id="results" aria-label="Prédictions des modèles"></section>
+<details><summary>Comment lire ces résultats ?</summary>
+<p>Le n-gramme prédit un caractère. Les GPT prédisent un fragment BPE, parfois une partie de mot. ␣ indique un espace, ↵ un saut de ligne. Les probabilités affichées précèdent la température et le filtrage de génération. On ne compare pas directement les pourcentages entre caractères et tokens. Les continuations sont générées et peuvent être incohérentes.</p></details>
+</main>
+<script>
+const form = document.getElementById('predict');
+const statusBox = document.getElementById('status');
+const errors = document.getElementById('error');
+const results = document.getElementById('results');
+const promptBox = document.getElementById('prompt');
+const fmt = new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:1});
+function element(type, text, cls){
+ const e=document.createElement(type); if(text!==undefined)e.textContent=text; if(cls)e.className=cls; return e;
+}
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{promptBox.value=b.dataset.preset;promptBox.focus();});
+form.addEventListener('submit',async e=>{
+ e.preventDefault(); const submit=form.querySelector('button[type=submit]'); submit.disabled=true;
+ statusBox.textContent='Calcul en cours…'; errors.textContent=''; results.replaceChildren();
+ try{
+  const res=await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({prompt:promptBox.value,seed:Number(document.getElementById('seed').value),
+      temperature:Number(document.getElementById('temperature').value)})});
+  const data=await res.json(); if(!res.ok)throw Error(data.error);
+  data.models.forEach(m=>{
+   const card=element('article');
+   card.append(element('h2',m.model),element('p',m.unit+' suivant · '+Math.round(m.elapsed_ms)+' ms sur ce CPU','meta'));
+   const list=element('ol');
+   for(const t of m.predictions){
+    const row=element('li'), meter=element('meter');meter.max=1;meter.value=t.p;meter.setAttribute('aria-label',t.label+' : '+fmt.format(t.p));
+    row.append(element('code',t.label,'token'),element('span',fmt.format(t.p)),meter);list.append(row);
+   }
+   card.append(list,element('h3','Continuation générée'),element('pre',m.continuation||'Fin immédiate.'));
+   results.append(card);
+  });
+  statusBox.textContent='Amorce : « '+data.prompt+' »';
+ }catch(err){statusBox.textContent='Aucun résultat.';errors.textContent=err.message||'La prédiction a échoué.';}
+ finally{submit.disabled=false;}
+});
+</script>
+</html>
