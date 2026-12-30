@@ -1,176 +1,308 @@
-# Jul-GPT
+```text
+     ██╗██╗   ██╗██╗             ██████╗ ██████╗ ████████╗
+     ██║██║   ██║██║            ██╔════╝ ██╔══██╗╚══██╔══╝
+     ██║██║   ██║██║     █████╗ ██║  ███╗██████╔╝   ██║
+██   ██║██║   ██║██║     ╚════╝ ██║   ██║██╔═══╝    ██║
+╚█████╔╝╚██████╔╝███████╗       ╚██████╔╝██║        ██║
+ ╚════╝  ╚═════╝ ╚══════╝        ╚═════╝ ╚═╝        ╚═╝
 
-Projet final du cours NLP (aivancity, PGE4) : générer du rap français à la manière de JuL avec un petit GPT entraîné depuis zéro.
+    +------------------------------------------------+
+    |  SIDE A : 98,472 French rap songs  (pre-train) |
+    |  SIDE B : 629 JuL songs            (fine-tune) |
+    |        .---.   ==================   .---.      |
+    |       ( (o) )  |  11 M  weights |  ( (o) )     |
+    |        '---'   ==================   '---'      |
+    +--------\______________________________/--------+
+```
 
-**Question de recherche.** Pré-entraîner un GPT sur tout le rap francophone, puis l'affiner sur JuL, prédit-il mieux des chansons de JuL jamais vues qu'un GPT de même taille entraîné sur JuL seul ? On répond sur un test figé de 79 chansons, en bits par octet (BPB, plus bas = mieux).
+<div align="center">
 
-**Réponse courte.** Oui pour la prédiction : le pré-entraînement sur le rap FR fait passer le GPT de 1,800 à 1,384 bit/octet (écart -0,416, IC 95 % [-0,464 ; -0,371]), et tous les GPT finaux battent le n-gramme (2,114). L'affinage sur JuL rapproche le style mais n'améliore pas la prédiction. Les textes générés restent cohérents sur une ligne, rarement au-delà.
+**A small GPT written from scratch that learns to rap in French, in the style of JuL**
 
-## Données
+Final project of the *NLP with Python* course taught by **Marion Schaeffer**<br/>
+aivancity, PGE4, 2026-2027
 
-- **Source** : [Genius Song Lyrics with language information, version 1](https://www.kaggle.com/datasets/carlosgdcj/genius-song-lyrics-with-language-information) (Kaggle, 3,26 Go, paroles collectées sur Genius jusqu'au 11/01/2023, licence indiquée « Unknown »). Empreinte SHA-256 de l'archive utilisée : `0aaf6297e66a1d2642a52f7e66c655fb203dec888c60625a1cc5b0b2d2326ffa`.
-- **Corpus** : 111 915 chansons étiquetées `rap` et `fr`. Cible : 787 chansons dont JuL est l'artiste principal.
-- **Split JuL** par groupes de versions proches (graine 42) : 629 entraînement, 79 validation, 79 test. Les 8 paires de chansons quasi identiques restent dans la même partie. Les chansons de validation et de test, et les textes d'autres artistes qui les recopient, sont retirés du corpus de pré-entraînement. Détails : [docs/data.md](docs/data.md), fichiers [data/splits/](data/splits/).
-- **Nettoyage** : normalisation Unicode, sauts de ligne, accents, ponctuation et répétitions conservés (ils font le style). Pour le transfert, 1 288 textes de comptes éditoriaux « Genius … » (traductions de chansons étrangères) sont retirés du corpus large ([filter_editorial.py](scripts/filter_editorial.py)).
-- **EDA** : [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb) (entonnoir, longueurs, vocabulaire, mots fréquents, langues, doublons, valeurs manquantes) et [notebooks/01_eda_study.ipynb](notebooks/01_eda_study.ipynb) (audit des fichiers préparés et des splits).
+![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
+![PyTorch](https://img.shields.io/badge/PyTorch-from%20scratch-orange)
+![License](https://img.shields.io/badge/code-MIT-green)
 
-Aucune parole, aucun poids, aucun tokenizer appris ni texte généré n'est dans le dépôt ([droits des données](reports/data_rights.md)). Le script de téléchargement récupère l'archive publique.
+[Results](#results) · [Data](#data) · [Model](#model) · [Install](#installation) · [Reproduce](#reproduce) · [Demo](#5-demo) · [Team](#team)
 
-## Approches comparées
+</div>
 
-| Approche | Description | Rôle |
+## The question
+
+> Does a GPT pre-trained on French rap and then fine-tuned on JuL predict unseen JuL songs better than a GPT of the same size trained on JuL alone?
+
+We answer on a frozen test set of 79 songs, in **bits per byte** (BPB): the average number of bits the model needs to encode one byte of lyrics. Lower is better.
+
+**Short answer: yes.** Pre-training on French rap takes the GPT from 1.800 to 1.384 bits per byte (difference -0.416, 95% CI [-0.464, -0.371]), and every final GPT beats the n-gram baseline (2.114). Fine-tuning on JuL brings the style closer but does not improve prediction. Generated texts hold together for one line, rarely beyond.
+
+```text
+Bits per byte on the 79 test songs (shorter bar = better)
+
+n-gram baseline         ██████████████████████████████████████████  2.114
+GPT, JuL only           ████████████████████████████████████        1.800
+GPT, French rap only    ███████████████████████████                 1.353
+GPT, French rap -> JuL  ████████████████████████████                1.384  <- final model
+```
+
+## Project overview
+
+```mermaid
+flowchart LR
+    A["Genius archive<br/>(Kaggle, 3.26 GB)"] --> B["Filter<br/>rap + French<br/>111,915 songs"]
+    B --> C["Other artists<br/>deduplicated"]
+    B --> D["JuL<br/>787 songs"]
+    C --> E["Pre-training<br/>98,472 songs"]
+    D --> F["Train<br/>629 songs"]
+    D --> G["Validation<br/>79 songs"]
+    D --> H["Test<br/>79 songs, frozen"]
+    F --> T["Byte-level BPE<br/>1,024 tokens"]
+    E --> M["GPT<br/>11 M parameters"]
+    F --> M
+    T --> M
+    G -. "model selection" .-> M
+    M --> R["Bits per byte,<br/>style, copy audit"]
+    H --> R
+```
+
+## Data
+
+- **Source**: [Genius Song Lyrics with language information, version 1](https://www.kaggle.com/datasets/carlosgdcj/genius-song-lyrics-with-language-information) (Kaggle, 3.26 GB, lyrics collected on Genius until 11 January 2023, licence listed as "Unknown"). SHA-256 of the archive we used: `0aaf6297e66a1d2642a52f7e66c655fb203dec888c60625a1cc5b0b2d2326ffa`.
+- **Corpus**: 111,915 songs tagged `rap` and `fr`. Target: 787 songs with JuL as the main artist.
+- **JuL split**, by groups of near-identical versions (seed 42): 629 train, 79 validation, 79 test. The 8 pairs of nearly identical songs stay in the same part. Validation and test songs, and texts by other artists that match them, are removed from the pre-training corpus. Details: [docs/data.md](docs/data.md), files: [data/splits/](data/splits/).
+- **Cleaning**: Unicode normalization. Line breaks, accents, punctuation and repetitions are kept, because they carry the style. For the transfer experiment, 1,288 texts from "Genius ..." editorial accounts (translations of foreign songs) are removed from the broad corpus ([filter_editorial.py](scripts/filter_editorial.py)).
+- **EDA**: [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb) (funnel, lengths, vocabulary, frequent words, languages, duplicates, missing values) and [notebooks/01_eda_study.ipynb](notebooks/01_eda_study.ipynb) (audit of the prepared files and of the splits).
+
+The repository contains no lyrics, no weights, no trained tokenizer and no generated text ([data rights](reports/data_rights.md)). The download script fetches the public archive.
+
+## Approaches compared
+
+```mermaid
+flowchart LR
+    J["JuL songs"] --> N["Character n-gram, order 5"] --> R0["<b>n-gram</b><br/>2.114"]
+    W1["New GPT<br/>random weights"] --> A["Train on JuL"] --> R1["<b>JuL only</b><br/>1.800"]
+    W2["New GPT<br/>random weights"] --> B["Pre-train on French rap"] --> R2["<b>French rap only</b><br/>1.353"]
+    B --> C["Fine-tune on JuL"] --> R3["<b>French rap then JuL</b><br/>1.384, final model"]
+```
+
+Scores are test bits per byte.
+
+| Approach | Description | Purpose |
 |---|---|---|
-| n-gramme | Caractères, ordre 5, interpolation des contextes plus courts ([baseline.py](src/julgpt/baseline.py)) | Référence simple, imposée par la consigne |
-| GPT JuL seul | Décodeur Transformer écrit de zéro ([model.py](src/julgpt/model.py)), BPE octet de 1 024 entrées appris sur JuL train, entraîné sur JuL seulement | Bras témoin |
-| GPT rap FR seul | Même GPT entraîné environ un passage sur le rap FR, sans aucun jeton de JuL | Mesure ce qu'apporte le domaine seul |
-| GPT rap FR puis JuL | Même GPT, rap FR puis affinage sur JuL | Modèle final |
+| n-gram | Characters, order 5, interpolated with shorter contexts ([baseline.py](src/julgpt/baseline.py)) | Simple baseline, required by the assignment |
+| GPT, JuL only | Transformer decoder written from scratch ([model.py](src/julgpt/model.py)), byte-level BPE with 1,024 entries learned on the JuL training songs, trained on JuL only | Control arm |
+| GPT, French rap only | Same GPT trained for about one pass over French rap, without a single JuL token | Measures what the domain alone brings |
+| GPT, French rap then JuL | Same GPT, French rap first, then fine-tuning on JuL | Final model |
 
-Le modèle final « L » a 11 089 920 paramètres (6 blocs, 6 têtes, dimension 384, contexte 128). Architecture détaillée : [reports/architecture.md](reports/architecture.md). Protocole : [reports/protocol.md](reports/protocol.md).
+Experimental protocol: [reports/protocol.md](reports/protocol.md).
 
-## Résultats
+## Model
 
-### Test officiel, modèles finaux (79 chansons, une graine)
+The final model "L" has **11,089,920 parameters**: 6 blocks, 6 heads, width 384, context of 128 tokens. Attention, blocks, training loop and evaluation are written for this project with basic PyTorch layers.
 
-| Modèle | Bits/octet | IC 95 % (chansons) | Similarité TF-IDF au test | Suites signalées pour recopie | Entraînement (T4) |
+```mermaid
+flowchart TB
+    I["Token IDs, up to 128"] --> E["Token embedding + position embedding<br/>width 384"]
+    E --> L1
+    subgraph BL["Decoder block, repeated 6 times"]
+        direction TB
+        L1["LayerNorm"] --> AT["Causal self-attention<br/>6 heads of 64"]
+        AT --> P1(("+"))
+        P1 --> L2["LayerNorm"] --> FF["Feed-forward<br/>384 to 1,536 to 384, GELU"]
+        FF --> P2(("+"))
+        P1 -- "residual" --> P2
+    end
+    E -- "residual" --> P1
+    P2 --> LN["Final LayerNorm"]
+    LN --> O["Projection to 1,024 tokens<br/>(weights shared with the embedding)"]
+    O --> S["Softmax: probability of the next token"]
+```
+
+The causal mask is what makes it a language model: each token only sees itself and the tokens before it.
+
+```text
+             sees:  t1  t2  t3  t4
+  token t1          ■   .   .   .
+  token t2          ■   ■   .   .        ■ visible
+  token t3          ■   ■   ■   .        . hidden (future)
+  token t4          ■   ■   ■   ■
+```
+
+Shapes, formulas and training budgets: [reports/architecture.md](reports/architecture.md).
+
+## Results
+
+### Official test, final models (79 songs, one seed)
+
+| Model | Bits/byte | 95% CI (songs) | TF-IDF similarity to test | Continuations flagged for copying | Training (T4) |
 |---|---:|---|---:|---:|---:|
-| n-gramme | 2,114 | [2,066 ; 2,167] | 0,438 | 0 / 8 | 4 s (processeur) |
-| GPT L, JuL seul | 1,800 | [1,745 ; 1,854] | 0,410 | 2 / 8 | 22 min |
-| GPT L, rap FR seul | **1,353** | [1,308 ; 1,397] | 0,337 | 0 / 8 | 1 h 44 |
-| **GPT L, rap FR puis JuL (final)** | 1,384 | [1,337 ; 1,429] | 0,392 | 0 / 8 | 1 h 46 |
+| n-gram | 2.114 | [2.066, 2.167] | 0.438 | 0 / 8 | 4 s (CPU) |
+| GPT L, JuL only | 1.800 | [1.745, 1.854] | 0.410 | 2 / 8 | 22 min |
+| GPT L, French rap only | **1.353** | [1.308, 1.397] | 0.337 | 0 / 8 | 1 h 44 |
+| **GPT L, French rap then JuL (final)** | 1.384 | [1.337, 1.429] | 0.392 | 0 / 8 | 1 h 46 |
 
-| Contraste (second moins premier) | Écart en bits/octet | IC 95 % |
+| Contrast (second minus first) | Difference in bits/byte | 95% CI |
 |---|---:|---|
-| n-gramme → JuL seul | -0,314 | [-0,340 ; -0,290] |
-| JuL seul → rap FR puis JuL | -0,416 | [-0,464 ; -0,371] |
-| rap FR seul → rap FR puis JuL | +0,031 | [+0,023 ; +0,039] |
+| n-gram → JuL only | -0.314 | [-0.340, -0.290] |
+| JuL only → French rap then JuL | -0.416 | [-0.464, -0.371] |
+| French rap only → French rap then JuL | +0.031 | [+0.023, +0.039] |
 
-Intervalles : bootstrap apparié par chanson, 4 000 tirages. Rapport complet : [reports/test-transfer.md](reports/test-transfer.md), données : [reports/test-transfer/](reports/test-transfer/).
+Intervals: paired bootstrap over songs, 4,000 draws. Full report: [reports/test-transfer.md](reports/test-transfer.md), data: [reports/test-transfer/](reports/test-transfer/).
 
-**Choix du modèle final.** « Rap FR puis JuL » prédit presque aussi bien que « rap FR seul », bat nettement JuL seul et le n-gramme, et c'est le seul des deux meilleurs qui a vu JuL : ses suites sont plus proches du style de JuL (TF-IDF 0,392 contre 0,337) et aucune n'est signalée pour recopie. Coût : environ 1 h 45 de GPU T4 gratuit pour le pré-entraînement, 11 M de paramètres (44 Mo en FP32) ; l'évaluation et la génération tournent sur processeur. Le n-gramme reste imbattable en coût (4 s) mais perd 0,73 bit/octet.
+**Choice of the final model.** "French rap then JuL" predicts almost as well as "French rap only" and clearly beats JuL only and the n-gram. Of the two best models, it is the only one that has seen JuL: its continuations are closer to JuL's style (TF-IDF 0.392 against 0.337) and none is flagged for copying. Cost: about 1 h 45 of free T4 GPU for pre-training and 11 M parameters (44 MB in FP32); evaluation and generation run on a CPU. The n-gram remains unbeatable on cost (4 s) but loses 0.73 bits per byte.
 
-### Comment on en est arrivé là
+### How we got there
 
-1. **Pilote sur processeur** (petit GPT de 0,74 M de paramètres, 200 mises à jour par phase, 3 graines) : à budget égal, aucun gain du pré-entraînement (2,928 contre 2,906), et aucun GPT ne battait le n-gramme. [Rapport du pilote](reports/pilot/resultats.md).
-2. **Diagnostic** : les courbes descendaient encore. Avec 5 000 mises à jour sur GPU, le même petit modèle gagne 0,49 bit/octet en validation : le pilote était sous-entraîné, et son pré-entraînement n'avait vu qu'environ 0,2 % du rap FR. [Taille et budget](reports/size-budget.md).
-3. **Transfert sur GPU** avec un vrai passage sur le rap FR, réglé sur la validation seule : [reports/transfer.md](reports/transfer.md). Puis une seule lecture du test : tableau ci-dessus.
+```mermaid
+flowchart LR
+    P["1. CPU pilot<br/>0.74 M parameters<br/>No gain, n-gram wins"] --> D["2. Diagnosis<br/>The pilot was<br/>under-trained"]
+    D --> T["3. GPU transfer<br/>11 M parameters<br/>One pass over French rap"]
+    T --> F["4. One reading<br/>of the test set<br/>-0.416 bits/byte"]
+```
 
-Les autres essais (fenêtres en début de chanson, fin de ligne, BPE 2 048, corpus marseillais, capacité) sont dans le [carnet des expériences](reports/experiments.md).
+1. **CPU pilot** (small GPT with 0.74 M parameters, 200 updates per phase, 3 seeds): with equal budgets, no gain from pre-training (2.928 against 2.906), and no GPT beat the n-gram. [Pilot report](reports/pilot/resultats.md).
+2. **Diagnosis**: the curves were still going down. With 5,000 updates on a GPU, the same small model gains 0.49 bits per byte on validation. The pilot was under-trained, and its pre-training had seen only about 0.2% of the French rap corpus. [Size and budget](reports/size-budget.md).
+3. **GPU transfer** with a real pass over French rap, tuned on validation only: [reports/transfer.md](reports/transfer.md).
+4. **A single reading of the test set**: the tables above.
 
-### Analyse d'erreurs, limites et biais
+The other experiments (windows at the start of songs, end of line, BPE 2,048, Marseille corpus, capacity) are in the [experiment log](reports/experiments.md).
 
-- **Cohérence** : les suites tiennent une ligne, puis dérivent ou bouclent sur les mêmes fragments. Un meilleur BPB ne suffit pas à obtenir des suites lisibles ([continuation.md](reports/continuation.md), [capacity.md](reports/capacity.md)).
-- **Recopie** : le GPT JuL seul, qui a parcouru ses 0,9 M de jetons d'entraînement environ 19 fois, recopie des passages d'entraînement (2 suites sur 8 signalées). Le pré-entraînement supprime ce signal sur nos 8 suites.
-- **Affinage trop fort** : le taux 3e-4 dégrade la prédiction dès 250 pas et fait oublier le rap FR. Il a été choisi sur la validation ; un taux plus faible reste à tester sur la validation.
-- **Limites** : une seule graine pour les modèles finaux ; budgets de calcul différents entre les bras ; mesures de style sur 8 suites courtes ; pas encore d'évaluation humaine (protocole prêt : [human_evaluation.md](reports/human_evaluation.md)).
-- **Biais** : étiquettes de genre et de langue venues de Genius sans annotation indépendante, transcriptions faites par la communauté Genius, corpus arrêté fin 2022 (les titres récents de JuL manquent), rap FR très dispersé (hors JuL, l'artiste le plus présent n'a que 322 titres sur 111 756). Le modèle imite un style ; il ne doit jamais être présenté comme une œuvre de JuL.
+### Error analysis, limits and biases
 
-Métriques et méthode d'évaluation : [reports/evaluation.md](reports/evaluation.md).
+- **Coherence**: continuations hold for one line, then drift or loop on the same fragments. A better BPB is not enough to get readable continuations ([continuation.md](reports/continuation.md), [capacity.md](reports/capacity.md)).
+- **Copying**: the JuL-only GPT, which went through its 0.9 M training tokens about 19 times, copies training passages (2 continuations out of 8 flagged). With pre-training, none of our 8 continuations is flagged.
+- **Fine-tuning too strong**: the 3e-4 learning rate degrades validation prediction after 250 steps and makes the model forget French rap. A lower rate remains to be tested on validation.
+- **Limits**: a single seed for the final models; different compute budgets between arms; style measured on 8 short continuations; no human evaluation yet (protocol ready: [human_evaluation.md](reports/human_evaluation.md)).
+- **Biases**: genre and language tags come from Genius without independent annotation, transcriptions are made by the Genius community, the corpus stops at the end of 2022 (JuL's recent songs are missing), and French rap is very spread out (apart from JuL, the most represented artist has only 322 songs out of 111,756). The model imitates a style; its output must never be presented as a work by JuL.
+
+Metrics and evaluation method: [reports/evaluation.md](reports/evaluation.md).
 
 ## Installation
 
-Python 3.11 ou 3.12 (testé avec Python 3.12.15 et PyTorch 2.14.1 sur processeur, PyTorch 2.14.1+cu130 sur GPU Colab). Les commandes utilisent un shell POSIX (Git Bash, WSL, Linux, macOS ou Colab).
+Python 3.11 or 3.12 (tested with Python 3.12.15 and PyTorch 2.14.1 on CPU, and PyTorch 2.14.1+cu130 on a Colab GPU). Commands use a POSIX shell (Git Bash, WSL, Linux, macOS or Colab).
 
 ```bash
 git clone https://github.com/Blurenis/jul-gpt.git
 cd jul-gpt
 python -m pip install -r requirements.txt
-python -m pytest -q            # tests sur données inventées, sans télécharger le corpus
+python -m pytest -q            # tests on made-up data, no corpus download needed
 ```
 
-## Reproduire
+## Reproduce
 
-### 1. Données (environ 15 min)
+```text
+ download ──> prepare ──> tokenizer ──> train ──> evaluate ──> demo
+  3.3 GB      splits      BPE 1,024     CPU/GPU    79 songs     local
+```
+
+### 1. Data (about 15 min)
 
 ```bash
-python scripts/download_data.py --out data/raw/genius-song-lyrics.zip    # archive publique Kaggle, 3,3 Go
+python scripts/download_data.py --out data/raw/genius-song-lyrics.zip    # public Kaggle archive, 3.3 GB
 python scripts/prepare_data.py --input data/raw/genius-song-lyrics.zip --out data/processed
 
-# Dossier d'entraînement sans le test
+# Training folder without the test set
 mkdir -p data/train-only
 cp data/processed/{manifest.json,broad_train.jsonl,broad_val.jsonl,target_train.jsonl,target_val.jsonl} data/train-only/
 python scripts/tokenizers_study.py --data data/train-only --kind char bpe byte_bpe --size 1024
 ```
 
-### 2. Entraîner
+### 2. Train
 
-Pilote sur processeur, 3 graines (graines fixées 11, 23, 37), environ 20 min d'entraînement et 10 min d'évaluation sur un portable à 4 threads :
+CPU pilot, 3 fixed seeds (11, 23, 37), about 20 min of training and 10 min of evaluation on a 4-thread laptop:
 
 ```bash
 python scripts/run_study.py --data data/train-only --config configs/pilot.yaml --device cpu --phase train
 ```
 
-Modèles finaux sur GPU (environ 2 h 10 sur un T4, graine 11 ; conseils Colab : [docs/gpu-colab.md](docs/gpu-colab.md)) :
+Final models on a GPU (about 2 h 10 on a T4, seed 11; Colab advice: [docs/gpu-colab.md](docs/gpu-colab.md)):
 
 ```bash
 bash scripts/run_transfer.sh
 ```
 
-### 3. Évaluer sur le test
+### 3. Evaluate on the test set
 
 ```bash
-python scripts/run_study.py --data data/processed --config configs/pilot.yaml --device cpu --phase evaluate   # pilote
-bash scripts/run_test_eval.sh                                                                                # modèles finaux
+python scripts/run_study.py --data data/processed --config configs/pilot.yaml --device cpu --phase evaluate   # pilot
+bash scripts/run_test_eval.sh                                                                                # final models
 ```
 
-Les graines du bootstrap (7123) et de la génération (101, 202) sont fixées dans les scripts.
+The bootstrap seed (7123) and the generation seeds (101, 202) are fixed in the scripts.
 
-**Reproduction vérifiée le 30/12/2026** sur une autre machine, depuis l'archive téléchargée : mêmes empreintes de données (`2b971ee3…`) et de tokenizer (`8e38da5c…`), n-gramme identique (2,114), GPT du pilote à 0,0011 bit/octet près au plus (PyTorch 2.14.1 au lieu de 2.6.0), contraste principal C moins B-matched de +0,022 [+0,020 ; +0,026]. Sous Windows, le fichier `.gitattributes` garde `data/splits/` en fins de ligne LF : sans lui, l'empreinte des données change. Les sorties détaillées, qui contiennent des textes générés, restent dans `runs/` et `results/`, ignorés par Git.
+**Reproduction checked on 30 December 2026** on another machine, starting from the downloaded archive: same data fingerprint (`2b971ee3...`) and tokenizer fingerprint (`8e38da5c...`), identical n-gram score (2.114), pilot GPTs within 0.0011 bits per byte (PyTorch 2.14.1 instead of 2.6.0), main contrast C minus B-matched of +0.022 [+0.020, +0.026]. On Windows, the `.gitattributes` file keeps `data/splits/` with LF line endings: without it, the data fingerprint changes. Detailed outputs contain generated texts, so they stay in `runs/` and `results/`, which Git ignores.
 
 ### 4. Notebooks
 
-| Notebook | Contenu | Besoin |
+| Notebook | Content | Needs |
 |---|---|---|
-| [01_eda](notebooks/01_eda.ipynb) | Analyse exploratoire du corpus | `reports/corpus_eda.json` (dans le dépôt) |
-| [01_eda_study](notebooks/01_eda_study.ipynb) | Fichiers préparés et étanchéité du split | étape 1 |
-| [02_tokenization](notebooks/02_tokenization.ipynb) | Caractères, BPE et BPE octet comparés | étape 1 |
-| [03_baseline](notebooks/03_baseline.ipynb) | Fonctionnement du n-gramme | étape 2 (pilote) |
-| [04_gpt_from_scratch](notebooks/04_gpt_from_scratch.ipynb) | Masque causal, formes des tenseurs, gradient | rien |
-| [05_pretraining_finetuning](notebooks/05_pretraining_finetuning.ipynb) | Budgets et courbes du transfert (pilote) | étape 2 (pilote) |
-| [06_evaluation](notebooks/06_evaluation.ipynb) | Tableau du pilote et contrastes appariés | étape 3 (pilote) |
+| [01_eda](notebooks/01_eda.ipynb) | Exploratory analysis of the corpus | `reports/corpus_eda.json` (in the repository) |
+| [01_eda_study](notebooks/01_eda_study.ipynb) | Prepared files and leakage check of the split | step 1 |
+| [02_tokenization](notebooks/02_tokenization.ipynb) | Characters, BPE and byte-level BPE compared | step 1 |
+| [03_baseline](notebooks/03_baseline.ipynb) | How the n-gram works | step 2 (pilot) |
+| [04_gpt_from_scratch](notebooks/04_gpt_from_scratch.ipynb) | Causal mask, tensor shapes, gradient | nothing |
+| [05_pretraining_finetuning](notebooks/05_pretraining_finetuning.ipynb) | Transfer budgets and curves (pilot) | step 2 (pilot) |
+| [06_evaluation](notebooks/06_evaluation.ipynb) | Pilot table and paired contrasts | step 3 (pilot) |
 
 ```bash
 jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb
 ```
 
-Les notebooks n'affichent aucune parole : seulement des comptes, des scores et des figures.
+The notebooks display no lyrics: only counts, scores and figures.
 
-### 5. Démo
+### 5. Demo
 
 ```bash
 python app/demo.py --runs runs/pilot --tokenizer runs/tokenizers/byte_bpe.json
 ```
 
-Ouvrir http://127.0.0.1:8765, saisir une amorce inédite : la page montre, pour chaque modèle, les cinq prochains symboles les plus probables et une suite tirée au hasard. Mode d'emploi : [app/README.md](app/README.md).
+Open http://127.0.0.1:8765 and type a prompt of your own. For each pilot model, the page shows the five most likely next symbols and one randomly sampled continuation. User guide: [app/README.md](app/README.md).
 
-## Organisation du dépôt
+```mermaid
+flowchart LR
+    U["Your prompt"] --> W["Local page<br/>127.0.0.1:8765"]
+    W --> N["n-gram"]
+    W --> G["Pilot GPTs"]
+    N --> K["Top 5 next symbols<br/>+ one continuation<br/>per model"]
+    G --> K
+```
 
-| Dossier | Contenu |
+## Repository layout
+
+```text
+jul-gpt/
+├── src/julgpt/      preparation, tokenizers, n-gram, GPT, training, evaluation, copy audit
+├── scripts/         download, preparation, training, evaluation and comparison commands
+├── configs/         hyperparameters of each experiment (YAML)
+├── data/splits/     split assignments and exclusions, without lyrics
+├── notebooks/       EDA and experiments, executed
+├── reports/         reports, figures, result tables
+├── app/             local demo
+├── tests/           tests on made-up data
+└── docs/            data, reproduction, Colab, Git workflow
+```
+
+Several detailed reports in `docs/` and `reports/` are written in French.
+
+## Team
+
+| Member | Role |
 |---|---|
-| `src/julgpt/` | Préparation, tokenizers, n-gramme, GPT, entraînement, évaluation, audit de recopie |
-| `scripts/` | Commandes de téléchargement, préparation, entraînement, évaluation, comparaison |
-| `configs/` | Hyperparamètres de chaque expérience (YAML) |
-| `data/splits/` | Affectations du split et exclusions, sans paroles |
-| `notebooks/` | EDA et expériences, exécutés |
-| `reports/` | Rapports, figures, tableaux de résultats |
-| `app/` | Démo locale |
-| `tests/` | Tests sur données inventées |
-| `docs/` | Données, reproduction, Colab, organisation Git |
+| Léo Merville | Data pipeline and split, EDA, n-gram and GPT, equal-budget pilot, demo, generation experiments |
+| Jérémie Ondzaghe | Size and budget study on GPU, transfer experiment, evaluation of the final models on the test set |
+| Prathmesh Singh Chouhan | Final integration of the repository: executed notebooks, project documentation and data portability on Windows |
 
-## Équipe
+Course instructor: **Marion Schaeffer**, aivancity.
 
-| Membre | Rôle |
-|---|---|
-| Léo Merville | Pipeline de données et split, EDA, n-gramme et GPT, pilote à budget égal, démo, essais de génération |
-| Jérémie Ondzaghe | Étude taille et budget sur GPU, expérience de transfert, évaluation des modèles finaux sur le test |
-| Prathmesh Singh Chouhan | Intégration finale du dépôt : notebooks exécutés, documentation du projet et portabilité des données sous Windows |
-
-Organisation Git : [docs/workflow.md](docs/workflow.md). Soutenance : [reports/defense.md](reports/defense.md).
+Git workflow: [docs/workflow.md](docs/workflow.md). Oral defense: [reports/defense.md](reports/defense.md).
 
 ## Sources
 
-- Jeu de données : Carlos G., [Genius Song Lyrics with language information](https://www.kaggle.com/datasets/carlosgdcj/genius-song-lyrics-with-language-information), Kaggle.
-- Bibliothèques : [PyTorch](https://pytorch.org/), [Hugging Face tokenizers](https://github.com/huggingface/tokenizers), NumPy, SciPy, Matplotlib, pandas, PyYAML.
-- Modèle externe, studio facultatif de la démo seulement : [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct). Il n'entre dans aucune comparaison.
-- Articles : Vaswani et al. 2017 (Transformer), Sennrich et al. 2016 (BPE), Chen et Goodman 1996 (lissage des n-grammes), Gururangan et al. 2020 (adaptation au domaine), Koehn 2004 (bootstrap apparié), Lee et al. 2022 et Carlini et al. 2021 (doublons et mémorisation), Hoffmann et al. 2022, Potash et al. 2015. Liste commentée : [reports/literature.md](reports/literature.md).
+- Dataset: Carlos G., [Genius Song Lyrics with language information](https://www.kaggle.com/datasets/carlosgdcj/genius-song-lyrics-with-language-information), Kaggle.
+- Libraries: [PyTorch](https://pytorch.org/), [Hugging Face tokenizers](https://github.com/huggingface/tokenizers), NumPy, SciPy, Matplotlib, pandas, PyYAML.
+- External model, only for the optional studio of the demo: [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct). It is not part of any comparison.
+- Papers: Vaswani et al. 2017 (Transformer), Sennrich et al. 2016 (BPE), Chen and Goodman 1996 (n-gram smoothing), Gururangan et al. 2020 (domain adaptation), Koehn 2004 (paired bootstrap), Lee et al. 2022 and Carlini et al. 2021 (duplicates and memorization), Hoffmann et al. 2022, Potash et al. 2015. Annotated list: [reports/literature.md](reports/literature.md).
 
-Le GPT, le n-gramme, la boucle d'entraînement et l'évaluation sont écrits pour ce projet ; aucun modèle pré-entraîné n'est utilisé dans les comparaisons.
+The GPT, the n-gram, the training loop and the evaluation are written for this project; no pre-trained model is used in the comparisons.
