@@ -162,7 +162,7 @@ Ouvrir http://127.0.0.1:8765, saisir une amorce inédite : la page montre, pour 
 |---|---|
 | Léo Merville | Pipeline de données et split, EDA, n-gramme et GPT, pilote à budget égal, démo, essais de génération |
 | Jérémie Ondzaghe | Étude taille et budget sur GPU, expérience de transfert, évaluation des modèles finaux sur le test |
-| Prathmesh Singh Chouhan | À COMPLÉTER AVANT LA REMISE |
+| Prathmesh Singh Chouhan | Intégration finale du dépôt : notebooks exécutés, documentation du projet et portabilité des données sous Windows |
 
 Organisation Git : [docs/workflow.md](docs/workflow.md). Soutenance : [reports/defense.md](reports/defense.md).
 
