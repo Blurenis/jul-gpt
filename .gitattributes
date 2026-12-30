@@ -1,0 +1,2 @@
+# Les manifestes du split entrent dans l'empreinte des données : les garder en LF sur tous les systèmes.
+data/splits/* text eol=lf

@@ -250,3 +250,8 @@ results/
 *.private.json
 *.private.csv
 *.private.txt
+
+# Additional safeguards from main: keep archives, binary weights and credentials local.
+*.zip
+*.bin
+kaggle.json
