@@ -22,7 +22,7 @@
 Final project of the *NLP with Python* course taught by **Marion Schaeffer**<br/>
 aivancity, PGE4, 2026-2027
 
-![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
+![Python](https://img.shields.io/badge/python-3.12-blue)
 ![PyTorch](https://img.shields.io/badge/PyTorch-from%20scratch-orange)
 ![License](https://img.shields.io/badge/code-MIT-green)
 
@@ -169,19 +169,40 @@ flowchart LR
 
 The other experiments (windows at the start of songs, end of line, BPE 2,048, Marseille corpus, capacity) are in the [experiment log](reports/experiments.md).
 
+### Why these metrics
+
+The task is open-ended generation: a prompt has many good continuations and no single reference text. ROUGE, BLEU, chrF and BERTScore all score closeness to a reference, so here they would reward reproducing one particular song, which is the opposite of what we want. We therefore measure:
+
+| What we want to know | Metric | Why |
+|---|---|---|
+| Does the model know how JuL writes? | Bits per byte on the 79 unseen test songs | Probability given to real held-out text. Dividing by bytes makes a character n-gram and a BPE model comparable, which perplexity per token does not |
+| Is the difference real? | Paired bootstrap over songs, 95% CI | Every model is scored on the same songs, so differences are compared song by song |
+| Does the generated text look like JuL? | TF-IDF similarity and word distribution distance to the test songs | Style proxy computed on generated continuations |
+| Does it copy its training data? | Longest exact match and n-gram overlap with the training songs | A model that copies can score well on style while being useless |
+| Is it repetitive? | Distinct unigrams and bigrams | Small models tend to loop |
+
+Details and formulas: [reports/evaluation.md](reports/evaluation.md).
+
 ### Error analysis, limits and biases
 
-- **Coherence**: continuations hold for one line, then drift or loop on the same fragments. A better BPB is not enough to get readable continuations ([continuation.md](reports/continuation.md), [capacity.md](reports/capacity.md)).
-- **Copying**: the JuL-only GPT, which went through its 0.9 M training tokens about 19 times, copies training passages (2 continuations out of 8 flagged). With pre-training, none of our 8 continuations is flagged.
+Failures observed when reading the continuations (no generated text is published, see [data rights](reports/data_rights.md)):
+
+| Failure | Model where it shows | Likely cause | Evidence |
+|---|---|---|---|
+| Invented words, fragments without stable words | Small GPTs, JuL-only GPT trained in small batches | Too little text: about 0.9 M JuL training tokens | [size-budget.md](reports/size-budget.md), [transfer.md](reports/transfer.md) |
+| Loops on the same fragments, even after different prompts | Medium GPT, JuL-only GPT, final model | Context of 128 tokens, sampling at temperature 0.9 without a repetition penalty, too strong fine-tuning | [continuation.md](reports/continuation.md), distinct bigrams fall from 0.80 to 0.71 after fine-tuning |
+| Passages copied from training songs | JuL-only GPT (2 continuations out of 8 flagged) | It went through its training songs about 19 times | [test-transfer.md](reports/test-transfer.md) |
+| Correct French but generic rap, little JuL in it | French rap only | It never saw JuL | TF-IDF similarity 0.337 against 0.392 for the final model |
+| No coherence beyond one line | Every GPT | Small model, short context, prediction objective that rewards local plausibility | [continuation.md](reports/continuation.md): 0 readable continuations out of 12 for the pilot models |
+
 - **Fine-tuning too strong**: the 3e-4 learning rate degrades validation prediction after 250 steps and makes the model forget French rap. A lower rate remains to be tested on validation.
 - **Limits**: a single seed for the final models; different compute budgets between arms; style measured on 8 short continuations; no human evaluation yet (protocol ready: [human_evaluation.md](reports/human_evaluation.md)).
 - **Biases**: genre and language tags come from Genius without independent annotation, transcriptions are made by the Genius community, the corpus stops at the end of 2022 (JuL's recent songs are missing), and French rap is very spread out (apart from JuL, the most represented artist has only 322 songs out of 111,756). The model imitates a style; its output must never be presented as a work by JuL.
 
-Metrics and evaluation method: [reports/evaluation.md](reports/evaluation.md).
 
 ## Installation
 
-Python 3.11 or 3.12 (tested with Python 3.12.15 and PyTorch 2.14.1 on CPU, and PyTorch 2.14.1+cu130 on a Colab GPU). Commands use a POSIX shell (Git Bash, WSL, Linux, macOS or Colab).
+Python 3.12 (tested with Python 3.12.15 and PyTorch 2.14.1 on CPU, and PyTorch 2.14.1+cu130 on a Colab GPU). `requirements.txt` pins the exact versions used for the reported results. Commands use a POSIX shell (Git Bash, WSL, Linux, macOS or Colab).
 
 ```bash
 git clone https://github.com/Blurenis/jul-gpt.git
@@ -238,13 +259,13 @@ The bootstrap seed (7123) and the generation seeds (101, 202) are fixed in the s
 
 | Notebook | Content | Needs |
 |---|---|---|
-| [01_eda](notebooks/01_eda.ipynb) | Exploratory analysis of the corpus | `reports/corpus_eda.json` (in the repository) |
+| [01_eda](notebooks/01_eda.ipynb) | Exploratory analysis of the corpus, with charts | `reports/corpus_eda.json` (in the repository) |
 | [01_eda_study](notebooks/01_eda_study.ipynb) | Prepared files and leakage check of the split | step 1 |
 | [02_tokenization](notebooks/02_tokenization.ipynb) | Characters, BPE and byte-level BPE compared | step 1 |
 | [03_baseline](notebooks/03_baseline.ipynb) | How the n-gram works | step 2 (pilot) |
 | [04_gpt_from_scratch](notebooks/04_gpt_from_scratch.ipynb) | Causal mask, tensor shapes, gradient | nothing |
-| [05_pretraining_finetuning](notebooks/05_pretraining_finetuning.ipynb) | Transfer budgets and curves (pilot) | step 2 (pilot) |
-| [06_evaluation](notebooks/06_evaluation.ipynb) | Pilot table and paired contrasts | step 3 (pilot) |
+| [05_pretraining_finetuning](notebooks/05_pretraining_finetuning.ipynb) | Learning curves of the final models, then the pilot budgets | nothing for the final models, step 2 for the pilot |
+| [06_evaluation](notebooks/06_evaluation.ipynb) | Final test table, paired contrasts and metric choice, then the pilot | nothing for the final models, step 3 for the pilot |
 
 ```bash
 jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb
@@ -296,7 +317,7 @@ Several detailed reports in `docs/` and `reports/` are written in French.
 
 Course instructor: **Marion Schaeffer**, aivancity.
 
-Git workflow: [docs/workflow.md](docs/workflow.md). Oral defense: [reports/defense.md](reports/defense.md).
+Git workflow: [docs/workflow.md](docs/workflow.md). Questions to prepare for the oral defense: [reports/defense.md](reports/defense.md).
 
 ## Sources
 

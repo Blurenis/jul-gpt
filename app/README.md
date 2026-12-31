@@ -17,12 +17,6 @@ Ouvrir http://127.0.0.1:8765 sur la même machine. Le serveur ne se rend pas pub
 
 Le n-gramme prédit des caractères ; les GPT prédisent des fragments BPE. Leurs probabilités de prochain symbole ne sont pas directement comparables. Les réglages de tirage ne réentraînent aucun modèle et ne changent pas les scores de l’expérience. Les durées locales incluent le calcul des prédictions et la génération, avec un budget de 32 symboles propres à chaque modèle. Elles ne constituent pas une comparaison à longueur de texte identique.
 
-## Avant la soutenance
-
-- Figurer au README global les commandes pour les données, l’entraînement, l’évaluation et la démo ; vérifier les dépendances épinglées et les exécutions des notebooks.
-- Pour justifier la complexité, mesurer le temps à longueur de sortie équivalente, le coût des poids et la qualité sur des continuations évaluées en aveugle.
-- Répéter hors ligne sur la machine de présentation ; garder une courte vidéo de secours.
-
 ## Studio guidé facultatif
 
 Le labo original et sa comparaison entraînée depuis zéro restent à la racine. Le studio utilise **Qwen2.5-1.5B-Instruct**, explicitement étiqueté référence externe. Il n'est ni entraîné sur le split de Jul-GPT ni inclus dans les comparaisons de petits GPT à budget égal. Aucun appel réseau n'est effectué lors de la génération.

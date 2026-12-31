@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "julgpt"
 version = "0.1.0"
 description = "Controlled language-model transfer experiments on French rap"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "torch>=2.4,<3", "numpy>=1.26,<3", "tokenizers>=0.20,<0.24",
     "matplotlib>=3.8,<4", "PyYAML>=6,<7", "scipy>=1.11,<2",

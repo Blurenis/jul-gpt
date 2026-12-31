@@ -1,17 +1,6 @@
 # Oral defense
 
-Suggested timing for a 12-minute presentation by Jérémie Ondzaghe, Léo Merville and Prathmesh Singh Chouhan.
-
-| Minutes | Presenter | Evidence to show | Claim to defend |
-|---|---|---|---|
-| 0–2 | Jérémie | Research question, A/B/C/B-matched design | Adding an entire training phase changes both data and budget |
-| 2–4 | Jérémie | Corpus attrition, split audit, EDA | The held-out unit is an independent song group under stated duplicate criteria |
-| 4–6 | Léo | Mask, tensor shapes and tokenizer table | Shared byte BPE gives B and C the same representation and covers unseen spellings |
-| 6–8 | Léo | Loss curves, stage counters, broad probe | Separate the effects of supervised tokens, fine-tuning and domain exposure |
-| 8–10 | Prathmesh | BPB intervals and paired contrasts | Interpret effect direction, magnitude, seed variation and conditional uncertainty |
-| 10–12 | Prathmesh | Style, overlap, human protocol, rights | Define the scope of the evidence and one experiment that could change the conclusion |
-
-### Questions students should be ready to answer
+Questions each member should be ready to answer. Questions are individual: anyone may be asked about any part of the project, including the code.
 
 **Why keep an n-gram if it has no semantic representation?** A short-context estimator tests how much the fixed corpus rewards local character regularities. Its out-of-sample score is a substantive result even if the Transformer is more expressive.
 

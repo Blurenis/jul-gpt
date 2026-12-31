@@ -2,7 +2,7 @@
 
 Le pilote chiffré a été exécuté sur CPU, Python 3.12.16 et PyTorch 2.6.0+cpu. Détails et empreintes : [rapport](../reports/pilot/resultats.md). Pour obtenir les mêmes données, partir de la version Kaggle et de l’empreinte précisées dans [Données](data.md).
 
-Ces commandes utilisent Python 3.11 ou 3.12 et un shell POSIX (par exemple Git Bash ou WSL sur Windows). Placer d’abord l’archive dans `data/raw/genius-song-lyrics.zip`.
+Ces commandes utilisent Python 3.12 et un shell POSIX (par exemple Git Bash ou WSL sur Windows). Placer d’abord l’archive dans `data/raw/genius-song-lyrics.zip`.
 
 ```bash
 python -m pip install -r requirements.txt

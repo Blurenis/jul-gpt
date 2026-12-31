@@ -5,7 +5,7 @@ Empreinte SHA-256 de l’archive analysée : `0aaf6297e66a1d2642a52f7e66c655fb20
 
 ## Reproduire
 
-Dans un environnement Python 3.11 ou 3.12 :
+Dans un environnement Python 3.12 :
 
 ```bash
 python -m pip install -r requirements.txt
