@@ -153,6 +153,21 @@ Intervals: paired bootstrap over songs, 4,000 draws. Full report: [reports/test-
 
 **Choice of the final model.** "French rap then JuL" predicts almost as well as "French rap only" and clearly beats JuL only and the n-gram. Of the two best models, it is the only one that has seen JuL: its continuations are closer to JuL's style (TF-IDF 0.392 against 0.337) and none is flagged for copying. Cost: about 1 h 45 of free T4 GPU for pre-training and 11 M parameters (44 MB in FP32); evaluation and generation run on a CPU. The n-gram remains unbeatable on cost (4 s) but loses 0.73 bits per byte.
 
+### Human evaluation (blind)
+
+The continuations were rated blind by a human with the rubric of [human_evaluation.md](reports/human_evaluation.md) (1 to 5): shuffled sheet, no model names, 6 continuations per model with the same prompts and seeds for all. The 2 blocks where the JuL-only GPT copied its training songs are excluded for every model. First round: one rater from the team.
+
+| Mean score (1 to 5) | n-gram | GPT L, JuL only | GPT L, final |
+|---|---:|---:|---:|
+| Coherence | 1.00 | 2.00 | 2.33 |
+| Grammar | 1.00 | 2.67 | 3.00 |
+| French rap characteristics | 1.83 | 3.33 | 2.83 |
+| Rhythm | 1.17 | 3.17 | 3.17 |
+| Perceived originality | 2.00 | 2.67 | 2.83 |
+| Overall quality | 1.00 | 2.50 | 2.33 |
+
+Both GPTs are far above the n-gram. The final model and the JuL-only GPT cannot be separated with 6 texts each, so the choice of the final model rests on the test set (-0.416 bits per byte) and on copying (0 / 8 against 2 / 8). Method, copy screen and limits: [reports/blind-rating.md](reports/blind-rating.md).
+
 ### How we got there
 
 ```mermaid
@@ -190,13 +205,14 @@ Failures observed when reading the continuations (no generated text is published
 | Failure | Model where it shows | Likely cause | Evidence |
 |---|---|---|---|
 | Invented words, fragments without stable words | Small GPTs, JuL-only GPT trained in small batches | Too little text: about 0.9 M JuL training tokens | [size-budget.md](reports/size-budget.md), [transfer.md](reports/transfer.md) |
-| Loops on the same fragments, even after different prompts | Medium GPT, JuL-only GPT, final model | Context of 128 tokens, sampling at temperature 0.9 without a repetition penalty, too strong fine-tuning | [continuation.md](reports/continuation.md), distinct bigrams fall from 0.80 to 0.71 after fine-tuning |
+| Loops on the same fragments, even after different prompts | Medium GPT, JuL-only GPT, final model (4 continuations out of 8, one line repeated up to six times in a row) | Context of 128 tokens, sampling at temperature 0.9 without a repetition penalty, too strong fine-tuning | [continuation.md](reports/continuation.md), [blind-rating.md](reports/blind-rating.md), distinct bigrams fall from 0.80 to 0.71 after fine-tuning |
+| Grammar breaks: wrong verb forms, missing words, agreement errors | Final model (at least one line in each of its 8 continuations) | Small model, about 0.9 M JuL training tokens, colloquial spelling in the corpus | [blind-rating.md](reports/blind-rating.md): grammar 3.00 / 5 |
 | Passages copied from training songs | JuL-only GPT (2 continuations out of 8 flagged) | It went through its training songs about 19 times | [test-transfer.md](reports/test-transfer.md) |
 | Correct French but generic rap, little JuL in it | French rap only | It never saw JuL | TF-IDF similarity 0.337 against 0.392 for the final model |
-| No coherence beyond one line | Every GPT | Small model, short context, prediction objective that rewards local plausibility | [continuation.md](reports/continuation.md): 0 readable continuations out of 12 for the pilot models |
+| No coherence beyond one or two lines | Every GPT | Small model, short context, prediction objective that rewards local plausibility | [continuation.md](reports/continuation.md): 0 readable continuations out of 12 for the pilot models; final model: coherence 2.33 / 5 ([blind-rating.md](reports/blind-rating.md)) |
 
 - **Fine-tuning too strong**: the 3e-4 learning rate degrades validation prediction after 250 steps and makes the model forget French rap. A lower rate remains to be tested on validation.
-- **Limits**: a single seed for the final models; different compute budgets between arms; style measured on 8 short continuations; no human evaluation yet (protocol ready: [human_evaluation.md](reports/human_evaluation.md)).
+- **Limits**: a single seed for the final models; different compute budgets between arms; style measured on 8 short continuations; the human evaluation has a single rater from the team so far, so no agreement between raters yet (protocol: [human_evaluation.md](reports/human_evaluation.md), results: [blind-rating.md](reports/blind-rating.md)).
 - **Biases**: genre and language tags come from Genius without independent annotation, transcriptions are made by the Genius community, the corpus stops at the end of 2022 (JuL's recent songs are missing), and French rap is very spread out (apart from JuL, the most represented artist has only 322 songs out of 111,756). The model imitates a style; its output must never be presented as a work by JuL.
 
 
